@@ -340,22 +340,34 @@ func TweetFromAPIResult(result map[string]interface{}) *Tweet {
 		}
 	}
 
-	// Get full text
+	// Get full text. For long-form posts (Note Tweets), legacy.full_text only
+	// holds a truncated preview; the complete text lives in note_tweet.
 	text := GetString(legacy, "full_text")
 	if text == "" {
 		text = GetString(legacy, "text")
 	}
+	entities, _ := legacy["entities"].(map[string]interface{})
+	if noteTweet, ok := tweetData["note_tweet"].(map[string]interface{}); ok {
+		if noteResults, ok := noteTweet["note_tweet_results"].(map[string]interface{}); ok {
+			if noteResult, ok := noteResults["result"].(map[string]interface{}); ok {
+				if noteText := GetString(noteResult, "text"); len(noteText) > len(text) {
+					text = noteText
+					if noteEntities, ok := noteResult["entity_set"].(map[string]interface{}); ok {
+						entities = noteEntities
+					}
+				}
+			}
+		}
+	}
 
 	// Expand URLs in text (replace t.co with real URLs)
-	if entities, ok := legacy["entities"].(map[string]interface{}); ok {
-		if urls, ok := entities["urls"].([]interface{}); ok {
-			for _, u := range urls {
-				if urlObj, ok := u.(map[string]interface{}); ok {
-					shortURL := GetString(urlObj, "url")
-					expandedURL := GetString(urlObj, "expanded_url")
-					if shortURL != "" && expandedURL != "" {
-						text = strings.ReplaceAll(text, shortURL, expandedURL)
-					}
+	if urls, ok := entities["urls"].([]interface{}); ok {
+		for _, u := range urls {
+			if urlObj, ok := u.(map[string]interface{}); ok {
+				shortURL := GetString(urlObj, "url")
+				expandedURL := GetString(urlObj, "expanded_url")
+				if shortURL != "" && expandedURL != "" {
+					text = strings.ReplaceAll(text, shortURL, expandedURL)
 				}
 			}
 		}
