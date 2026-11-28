@@ -79,6 +79,7 @@ For tweets containing articles (long-form content), use --export to save as Mark
 		tweets, err := core.GetTweetDetail(client, args[0], tweetCount)
 		if err != nil {
 			fmt.Println(display.Error(fmt.Sprintf("Failed to fetch tweet: %v", err)))
+			abortCommand(core.ExitError)
 			return nil
 		}
 
@@ -253,6 +254,7 @@ Examples:
 		result, err := core.CreateTweet(client, text, replyTo, quote, mediaIDs, cardURI)
 		if err != nil {
 			fmt.Println(display.Error(fmt.Sprintf("Failed to post tweet: %v", err)))
+			abortCommand(core.ExitError)
 			return nil
 		}
 
@@ -389,6 +391,7 @@ var tweetDeleteCmd = &cobra.Command{
 		result, err := core.DeleteTweet(client, args[0])
 		if err != nil {
 			fmt.Println(display.Error(fmt.Sprintf("Failed to delete tweet: %v", err)))
+			abortCommand(core.ExitError)
 			return nil
 		}
 
@@ -423,6 +426,7 @@ var tweetLikeCmd = &cobra.Command{
 		result, err := core.LikeTweet(client, args[0])
 		if err != nil {
 			fmt.Println(display.Error(fmt.Sprintf("Failed to like tweet: %v", err)))
+			abortCommand(core.ExitError)
 			return nil
 		}
 
@@ -457,6 +461,7 @@ var tweetUnlikeCmd = &cobra.Command{
 		result, err := core.UnlikeTweet(client, args[0])
 		if err != nil {
 			fmt.Println(display.Error(fmt.Sprintf("Failed to unlike tweet: %v", err)))
+			abortCommand(core.ExitError)
 			return nil
 		}
 
@@ -491,6 +496,7 @@ var tweetRetweetCmd = &cobra.Command{
 		result, err := core.Retweet(client, args[0])
 		if err != nil {
 			fmt.Println(display.Error(fmt.Sprintf("Failed to retweet: %v", err)))
+			abortCommand(core.ExitError)
 			return nil
 		}
 
@@ -525,6 +531,7 @@ var tweetUnretweetCmd = &cobra.Command{
 		result, err := core.Unretweet(client, args[0])
 		if err != nil {
 			fmt.Println(display.Error(fmt.Sprintf("Failed to unretweet: %v", err)))
+			abortCommand(core.ExitError)
 			return nil
 		}
 
@@ -551,6 +558,7 @@ var tweetBookmarkCmd = &cobra.Command{
 		client, err := getClient("")
 		if err != nil {
 			fmt.Println(display.Error(err.Error()))
+			abortCommand(core.ExitAuthError)
 			return nil
 		}
 		defer client.Close()
@@ -558,6 +566,7 @@ var tweetBookmarkCmd = &cobra.Command{
 		result, err := core.BookmarkTweet(client, args[0])
 		if err != nil {
 			fmt.Println(display.Error(fmt.Sprintf("Failed to bookmark: %v", err)))
+			abortCommand(core.ExitError)
 			return nil
 		}
 
@@ -584,6 +593,7 @@ var tweetUnbookmarkCmd = &cobra.Command{
 		client, err := getClient("")
 		if err != nil {
 			fmt.Println(display.Error(err.Error()))
+			abortCommand(core.ExitAuthError)
 			return nil
 		}
 		defer client.Close()
@@ -591,6 +601,7 @@ var tweetUnbookmarkCmd = &cobra.Command{
 		result, err := core.UnbookmarkTweet(client, args[0])
 		if err != nil {
 			fmt.Println(display.Error(fmt.Sprintf("Failed to unbookmark: %v", err)))
+			abortCommand(core.ExitError)
 			return nil
 		}
 
@@ -610,6 +621,7 @@ var bookmarksCmd = &cobra.Command{
 		client, err := getClient("")
 		if err != nil {
 			fmt.Println(display.Error(err.Error()))
+			abortCommand(core.ExitAuthError)
 			return nil
 		}
 		defer client.Close()
@@ -618,6 +630,7 @@ var bookmarksCmd = &cobra.Command{
 		response, err := core.GetBookmarks(client, count, "")
 		if err != nil {
 			fmt.Println(display.Error(fmt.Sprintf("Failed to fetch bookmarks: %v", err)))
+			abortCommand(core.ExitError)
 			return nil
 		}
 
