@@ -3,6 +3,8 @@ package utils
 
 import (
 	"fmt"
+	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -207,15 +209,7 @@ func buildMediaURLs(mediaEntities interface{}) map[string]string {
 		if !ok {
 			continue
 		}
-		var mediaID string
-		switch id := m["media_id"].(type) {
-		case string:
-			mediaID = id
-		case float64:
-			mediaID = fmt.Sprintf("%d", int(id))
-		default:
-			continue
-		}
+		mediaID := mediaIDString(m["media_id"])
 		if mediaID == "" {
 			continue
 		}
@@ -241,6 +235,24 @@ func buildMediaURLs(mediaEntities interface{}) map[string]string {
 		}
 	}
 	return urls
+}
+
+// mediaIDString converts a media identifier from either its JSON string form
+// or its numeric form into a decimal string. Formatting the float directly
+// avoids the truncation that int(id) causes on 32-bit builds.
+func mediaIDString(id interface{}) string {
+	switch v := id.(type) {
+	case string:
+		return v
+	case float64:
+		return strconv.FormatFloat(v, 'f', -1, 64)
+	case int:
+		return strconv.Itoa(v)
+	case int64:
+		return strconv.FormatInt(v, 10)
+	default:
+		return ""
+	}
 }
 
 // applyEntityRanges applies entity ranges (links, mentions) to text
@@ -323,78 +335,94 @@ func applyEntityRanges(text string, ranges []interface{}, entityMap map[string]m
 }
 
 // applyInlineStyles applies inline styles (bold, italic, code) to text.
-// Style names are compared case-insensitively so that API values like "Bold"
-// and "Italic" are handled alongside the uppercase Draft.js forms.
+// Ranges use offsets into the original text and may arrive out of order, so
+// they are sorted and clamped before slicing. This keeps malformed or
+// overlapping ranges from slicing past the end of the string. Style names are
+// compared case-insensitively so that API values like "Bold" and "Italic" are
+// handled alongside the uppercase Draft.js forms.
 func applyInlineStyles(text string, ranges []interface{}) string {
 	if len(ranges) == 0 {
 		return text
 	}
 
-	// Sort ranges by offset
-	var sortedRanges []struct {
+	type inlineRange struct {
 		offset int
 		length int
 		style  string
 	}
 
+	parsed := make([]inlineRange, 0, len(ranges))
 	for _, r := range ranges {
 		rangeMap, ok := r.(map[string]interface{})
 		if !ok {
 			continue
 		}
 
-		offset := 0
-		length := 0
-		style := ""
-
-		if o, ok := rangeMap["offset"].(float64); ok {
-			offset = int(o)
+		var current inlineRange
+		switch o := rangeMap["offset"].(type) {
+		case float64:
+			current.offset = int(o)
+		case int:
+			current.offset = o
 		}
-		if l, ok := rangeMap["length"].(float64); ok {
-			length = int(l)
+		switch l := rangeMap["length"].(type) {
+		case float64:
+			current.length = int(l)
+		case int:
+			current.length = l
 		}
 		if s, ok := rangeMap["style"].(string); ok {
-			style = s
+			current.style = s
 		}
-
-		sortedRanges = append(sortedRanges, struct {
-			offset int
-			length int
-			style  string
-		}{offset, length, style})
-	}
-
-	// Simple approach: process styles one at a time
-	// For a complete solution, we would need to handle overlapping styles
-	result := text
-	offset := 0
-
-	for _, r := range sortedRanges {
-		if r.offset+r.length > len(result) {
+		if current.length <= 0 {
 			continue
 		}
-
-		before := result[:r.offset+offset]
-		textPart := result[r.offset+offset : r.offset+offset+r.length]
-		after := result[r.offset+offset+r.length:]
-
-		var wrapped string
-		switch strings.ToUpper(r.style) {
-		case "BOLD":
-			wrapped = "**" + textPart + "**"
-		case "ITALIC":
-			wrapped = "*" + textPart + "*"
-		case "CODE":
-			wrapped = "`" + textPart + "`"
-		default:
-			wrapped = textPart
-		}
-
-		result = before + wrapped + after
-		offset += len(wrapped) - len(textPart)
+		parsed = append(parsed, current)
 	}
 
-	return result
+	if len(parsed) == 0 {
+		return text
+	}
+
+	sort.SliceStable(parsed, func(i, j int) bool {
+		return parsed[i].offset < parsed[j].offset
+	})
+
+	var result strings.Builder
+	last := 0
+	for _, r := range parsed {
+		start := r.offset
+		end := r.offset + r.length
+		if start < last {
+			start = last
+		}
+		if start >= len(text) || end <= start {
+			continue
+		}
+		if end > len(text) {
+			end = len(text)
+		}
+
+		result.WriteString(text[last:start])
+
+		part := text[start:end]
+		switch strings.ToUpper(r.style) {
+		case "BOLD":
+			result.WriteString("**" + part + "**")
+		case "ITALIC":
+			result.WriteString("*" + part + "*")
+		case "CODE":
+			result.WriteString("`" + part + "`")
+		default:
+			result.WriteString(part)
+		}
+		last = end
+	}
+	if last < len(text) {
+		result.WriteString(text[last:])
+	}
+
+	return result.String()
 }
 
 // handleAtomicBlock handles atomic blocks (images, videos, embeds, media).
@@ -451,13 +479,7 @@ func resolveMediaURL(data map[string]interface{}, mediaURLs map[string]string) s
 		if !ok {
 			continue
 		}
-		var mediaID string
-		switch id := im["mediaId"].(type) {
-		case string:
-			mediaID = id
-		case float64:
-			mediaID = fmt.Sprintf("%d", int(id))
-		}
+		mediaID := mediaIDString(im["mediaId"])
 		if mediaID == "" {
 			continue
 		}

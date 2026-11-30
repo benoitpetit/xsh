@@ -309,10 +309,110 @@ func TestArticleToMarkdown_Fixture(t *testing.T) {
 	for _, want := range []string{
 		"## Test Header",
 		"**Body**",
+		"[Example](https://example.com)",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("fixture output missing %q in:\n%s", want, got)
 		}
+	}
+}
+
+// TestArticleToMarkdown_InlineStyleRangesOutOfOrder verifies that style ranges
+// arriving out of order are sorted before their offsets are applied.
+func TestArticleToMarkdown_InlineStyleRangesOutOfOrder(t *testing.T) {
+	article := map[string]interface{}{
+		"result": map[string]interface{}{
+			"content_state": map[string]interface{}{
+				"blocks": []interface{}{
+					map[string]interface{}{
+						"type": "unstyled",
+						"text": "Hello brave world",
+						"inlineStyleRanges": []interface{}{
+							map[string]interface{}{"offset": 6, "length": 5, "style": "Italic"},
+							map[string]interface{}{"offset": 0, "length": 5, "style": "Bold"},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	got := utils.ArticleToMarkdown(article)
+	want := "**Hello** *brave* world"
+	if !strings.Contains(got, want) {
+		t.Errorf("want %q in output:\n%s", want, got)
+	}
+}
+
+// TestArticleToMarkdown_InlineStyleRangeClamped verifies that ranges extending
+// past the end of the text are clamped instead of panicking.
+func TestArticleToMarkdown_InlineStyleRangeClamped(t *testing.T) {
+	article := map[string]interface{}{
+		"result": map[string]interface{}{
+			"content_state": map[string]interface{}{
+				"blocks": []interface{}{
+					map[string]interface{}{
+						"type": "unstyled",
+						"text": "Hi",
+						"inlineStyleRanges": []interface{}{
+							map[string]interface{}{"offset": 0, "length": 100, "style": "Bold"},
+							map[string]interface{}{"offset": 50, "length": 5, "style": "Italic"},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	got := utils.ArticleToMarkdown(article)
+	if want := "**Hi**"; !strings.Contains(got, want) {
+		t.Errorf("want %q in output:\n%s", want, got)
+	}
+}
+
+// TestArticleToMarkdown_NumericMediaID verifies that numeric media IDs are
+// formatted without 32-bit int truncation and resolve inline media.
+func TestArticleToMarkdown_NumericMediaID(t *testing.T) {
+	article := map[string]interface{}{
+		"result": map[string]interface{}{
+			"media_entities": []interface{}{
+				map[string]interface{}{
+					"media_id": float64(1234567890123),
+					"media_info": map[string]interface{}{
+						"original_img_url": "https://example.com/numeric.png",
+					},
+				},
+			},
+			"content_state": map[string]interface{}{
+				"blocks": []interface{}{
+					map[string]interface{}{
+						"type": "atomic",
+						"entityRanges": []interface{}{
+							map[string]interface{}{"key": float64(0), "offset": 0, "length": 1},
+						},
+					},
+				},
+				"entityMap": []interface{}{
+					map[string]interface{}{
+						"key": float64(0),
+						"value": map[string]interface{}{
+							"type": "MEDIA",
+							"data": map[string]interface{}{
+								"mediaItems": []interface{}{
+									map[string]interface{}{"mediaId": float64(1234567890123)},
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	got := utils.ArticleToMarkdown(article)
+	want := "![](https://example.com/numeric.png)"
+	if !strings.Contains(got, want) {
+		t.Errorf("want %q in output:\n%s", want, got)
 	}
 }
 

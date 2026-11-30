@@ -52,10 +52,22 @@
                           "style": "Bold"
                         }
                       ]
+                    },
+                    {
+                      "type": "unstyled",
+                      "text": "Example",
+                      "entityRanges": [
+                        {
+                          "offset": 0,
+                          "length": 7,
+                          "key": 0
+                        }
+                      ],
+                      "inlineStyleRanges": []
                     }
                   ]
                 },
-                "plain_text": "Test Header\nBody text"
+                "plain_text": "Test Header\nBody text\nExample"
               }
             }
           }
