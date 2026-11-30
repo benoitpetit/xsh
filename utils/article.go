@@ -17,13 +17,22 @@ func ArticleToMarkdown(articleData map[string]interface{}) string {
 		return ""
 	}
 
-	content, ok := result["content"].(map[string]interface{})
-	if !ok {
-		return ""
+	// New shape: content_state directly under result.
+	// Legacy shape: result.content.content_state.
+	var contentState map[string]interface{}
+	if cs, ok := result["content_state"].(map[string]interface{}); ok {
+		contentState = cs
+	} else if content, ok := result["content"].(map[string]interface{}); ok {
+		if cs, ok := content["content_state"].(map[string]interface{}); ok {
+			contentState = cs
+		}
 	}
 
-	contentState, ok := content["content_state"].(map[string]interface{})
-	if !ok {
+	// Fallback to plain_text when no content_state is available.
+	if contentState == nil {
+		if pt, ok := result["plain_text"].(string); ok {
+			return pt
+		}
 		return ""
 	}
 
@@ -33,6 +42,7 @@ func ArticleToMarkdown(articleData map[string]interface{}) string {
 	}
 
 	entityMap := normalizeEntityMap(contentState["entityMap"])
+	mediaURLs := buildMediaURLs(result["media_entities"])
 
 	var lines []string
 	for _, block := range blocks {
@@ -73,7 +83,7 @@ func ArticleToMarkdown(articleData map[string]interface{}) string {
 			lines = append(lines, "```", text, "```")
 		case "atomic":
 			// Handle atomic blocks (images, videos, etc.)
-			atomicContent := handleAtomicBlock(blockMap, entityMap)
+			atomicContent := handleAtomicBlock(blockMap, entityMap, mediaURLs)
 			if atomicContent != "" {
 				lines = append(lines, atomicContent)
 			}
@@ -134,7 +144,8 @@ type ArticleMetadata struct {
 	CoverImageURL string
 }
 
-// normalizeEntityMap normalizes the entity map for easier lookup
+// normalizeEntityMap normalizes the entity map for easier lookup.
+// Handles both map-shape and array-of-{key,value}-shape entity maps.
 func normalizeEntityMap(entityMap interface{}) map[string]map[string]interface{} {
 	result := make(map[string]map[string]interface{})
 
@@ -157,9 +168,79 @@ func normalizeEntityMap(entityMap interface{}) map[string]map[string]interface{}
 				}
 			}
 		}
+	case []interface{}:
+		for _, item := range em {
+			itemMap, ok := item.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			var keyStr string
+			switch k := itemMap["key"].(type) {
+			case float64:
+				keyStr = fmt.Sprintf("%d", int(k))
+			case string:
+				keyStr = k
+			default:
+				continue
+			}
+			if vm, ok := itemMap["value"].(map[string]interface{}); ok {
+				result[keyStr] = vm
+			}
+		}
 	}
 
 	return result
+}
+
+// buildMediaURLs extracts a media_id -> URL mapping from the media_entities
+// array on the article result. For each media item it prefers
+// media_info.original_img_url and falls back to the first
+// video_info.variants[].url.
+func buildMediaURLs(mediaEntities interface{}) map[string]string {
+	urls := make(map[string]string)
+	arr, ok := mediaEntities.([]interface{})
+	if !ok {
+		return urls
+	}
+	for _, item := range arr {
+		m, ok := item.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		var mediaID string
+		switch id := m["media_id"].(type) {
+		case string:
+			mediaID = id
+		case float64:
+			mediaID = fmt.Sprintf("%d", int(id))
+		default:
+			continue
+		}
+		if mediaID == "" {
+			continue
+		}
+		if mi, ok := m["media_info"].(map[string]interface{}); ok {
+			if u, ok := mi["original_img_url"].(string); ok && u != "" {
+				urls[mediaID] = u
+				continue
+			}
+		}
+		if vi, ok := m["video_info"].(map[string]interface{}); ok {
+			if variants, ok := vi["variants"].([]interface{}); ok {
+				for _, v := range variants {
+					vm, ok := v.(map[string]interface{})
+					if !ok {
+						continue
+					}
+					if u, ok := vm["url"].(string); ok && u != "" {
+						urls[mediaID] = u
+						break
+					}
+				}
+			}
+		}
+	}
+	return urls
 }
 
 // applyEntityRanges applies entity ranges (links, mentions) to text
@@ -241,7 +322,9 @@ func applyEntityRanges(text string, ranges []interface{}, entityMap map[string]m
 	return result.String()
 }
 
-// applyInlineStyles applies inline styles (bold, italic, code) to text
+// applyInlineStyles applies inline styles (bold, italic, code) to text.
+// Style names are compared case-insensitively so that API values like "Bold"
+// and "Italic" are handled alongside the uppercase Draft.js forms.
 func applyInlineStyles(text string, ranges []interface{}) string {
 	if len(ranges) == 0 {
 		return text
@@ -296,7 +379,7 @@ func applyInlineStyles(text string, ranges []interface{}) string {
 		after := result[r.offset+offset+r.length:]
 
 		var wrapped string
-		switch r.style {
+		switch strings.ToUpper(r.style) {
 		case "BOLD":
 			wrapped = "**" + textPart + "**"
 		case "ITALIC":
@@ -314,8 +397,9 @@ func applyInlineStyles(text string, ranges []interface{}) string {
 	return result
 }
 
-// handleAtomicBlock handles atomic blocks (images, videos, embeds)
-func handleAtomicBlock(block map[string]interface{}, entityMap map[string]map[string]interface{}) string {
+// handleAtomicBlock handles atomic blocks (images, videos, embeds, media).
+// mediaURLs resolves MEDIA entity mediaIds to downloadable URLs.
+func handleAtomicBlock(block map[string]interface{}, entityMap map[string]map[string]interface{}, mediaURLs map[string]string) string {
 	// Check if this block references an entity
 	if entityRanges, ok := block["entityRanges"].([]interface{}); ok && len(entityRanges) > 0 {
 		for _, r := range entityRanges {
@@ -344,8 +428,41 @@ func handleAtomicBlock(block map[string]interface{}, entityMap map[string]map[st
 					if src, ok := data["src"].(string); ok {
 						return fmt.Sprintf("[%s](%s)", "Embedded content", src)
 					}
+				case "MEDIA":
+					if url := resolveMediaURL(data, mediaURLs); url != "" {
+						return fmt.Sprintf("![](%s)", url)
+					}
 				}
 			}
+		}
+	}
+	return ""
+}
+
+// resolveMediaURL resolves a MEDIA entity's data to a URL via the mediaURLs
+// lookup. Looks at data.mediaItems[].mediaId.
+func resolveMediaURL(data map[string]interface{}, mediaURLs map[string]string) string {
+	items, ok := data["mediaItems"].([]interface{})
+	if !ok {
+		return ""
+	}
+	for _, item := range items {
+		im, ok := item.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		var mediaID string
+		switch id := im["mediaId"].(type) {
+		case string:
+			mediaID = id
+		case float64:
+			mediaID = fmt.Sprintf("%d", int(id))
+		}
+		if mediaID == "" {
+			continue
+		}
+		if url, ok := mediaURLs[mediaID]; ok {
+			return url
 		}
 	}
 	return ""
