@@ -75,7 +75,7 @@ func TestGetArticle(t *testing.T) {
 			t.Errorf("expected withArticleRichContentState == true, got %v", capturedToggles)
 		}
 
-		// Assert article data structure: should have result.content_state.blocks with 2 entries
+		// Assert article data structure: should have result.content_state.blocks with 3 entries
 		result, ok := articleData["result"].(map[string]interface{})
 		if !ok {
 			t.Fatalf("articleData missing result key or not a map: %v", articleData)
@@ -88,8 +88,8 @@ func TestGetArticle(t *testing.T) {
 		if !ok {
 			t.Fatalf("content_state missing blocks key or not an array: %v", contentState)
 		}
-		if len(blocks) != 2 {
-			t.Errorf("expected 2 blocks, got %d", len(blocks))
+		if len(blocks) != 3 {
+			t.Errorf("expected 3 blocks, got %d", len(blocks))
 		}
 	})
 
@@ -220,4 +220,49 @@ func TestGetArticle(t *testing.T) {
 			t.Errorf("expected 1 block, got %d", len(blocks))
 		}
 	})
+}
+
+func TestExtractArticleFromTweetDataUnwrapsVisibilityResults(t *testing.T) {
+	data := map[string]interface{}{
+		"data": map[string]interface{}{
+			"threaded_conversation_with_injections_v2": map[string]interface{}{
+				"instructions": []interface{}{
+					map[string]interface{}{
+						"entries": []interface{}{
+							map[string]interface{}{
+								"content": map[string]interface{}{
+									"itemContent": map[string]interface{}{
+										"tweet_results": map[string]interface{}{
+											"result": map[string]interface{}{
+												"__typename": "TweetWithVisibilityResults",
+												"tweet": map[string]interface{}{
+													"__typename": "Tweet",
+													"article": map[string]interface{}{
+														"article_results": map[string]interface{}{
+															"result": map[string]interface{}{
+																"title": "Legacy Wrapped Article",
+															},
+														},
+													},
+												},
+											},
+										},
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	article := extractArticleFromTweetData(data)
+	if article == nil {
+		t.Fatal("extractArticleFromTweetData returned nil for a wrapped legacy result")
+	}
+	result, ok := article["result"].(map[string]interface{})
+	if !ok || result["title"] != "Legacy Wrapped Article" {
+		t.Fatalf("unexpected article: %v", article)
+	}
 }

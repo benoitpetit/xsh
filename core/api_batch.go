@@ -46,12 +46,7 @@ func GetTweetsByIDs(client *XClient, tweetIDs []string) ([]*models.Tweet, error)
 						if typeName, ok := result["__typename"].(string); ok && typeName == "TweetTombstone" {
 							continue
 						}
-						// Handle TweetWithVisibilityResults wrapper
-						if typeName, ok := result["__typename"].(string); ok && typeName == "TweetWithVisibilityResults" {
-							if tweet, ok := result["tweet"].(map[string]interface{}); ok {
-								result = tweet
-							}
-						}
+						result = unwrapTweetResult(result)
 						tweet := models.TweetFromAPIResult(result)
 						if tweet != nil {
 							tweets = append(tweets, tweet)

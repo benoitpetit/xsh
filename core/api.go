@@ -141,12 +141,7 @@ func parseTweetEntry(itemContent map[string]interface{}) *models.Tweet {
 		return nil
 	}
 
-	// Handle TweetWithVisibilityResults wrapper
-	if typeName, ok := result["__typename"].(string); ok && typeName == "TweetWithVisibilityResults" {
-		if tweet, ok := result["tweet"].(map[string]interface{}); ok {
-			result = tweet
-		}
-	}
+	result = unwrapTweetResult(result)
 
 	return models.TweetFromAPIResult(result)
 }
@@ -399,11 +394,7 @@ func parseTweetResultByRestID(data map[string]interface{}) *models.Tweet {
 	if getString(result, "__typename") == "TweetTombstone" {
 		return nil
 	}
-	if getString(result, "__typename") == "TweetWithVisibilityResults" {
-		if wrapped, ok := result["tweet"].(map[string]interface{}); ok {
-			result = wrapped
-		}
-	}
+	result = unwrapTweetResult(result)
 	return models.TweetFromAPIResult(result)
 }
 

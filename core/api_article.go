@@ -79,13 +79,6 @@ func extractArticleFromTweetResults(data map[string]interface{}) map[string]inte
 			continue
 		}
 
-		// Unwrap TweetWithVisibilityResults
-		if typeName, ok := result["__typename"].(string); ok && typeName == "TweetWithVisibilityResults" {
-			if tweet, ok := result["tweet"].(map[string]interface{}); ok {
-				result = tweet
-			}
-		}
-
 		if article := extractArticleFromResult(result); article != nil {
 			return article
 		}
@@ -96,7 +89,10 @@ func extractArticleFromTweetResults(data map[string]interface{}) map[string]inte
 
 // extractArticleFromResult looks for article data on a single tweet result map.
 // Tries result.article.article_results first, then result.article_results.
+// TweetWithVisibilityResults wrappers are unwrapped so both the TweetResults
+// and legacy thread shapes resolve the same way.
 func extractArticleFromResult(result map[string]interface{}) map[string]interface{} {
+	result = unwrapTweetResult(result)
 	if article, ok := result["article"].(map[string]interface{}); ok {
 		if articleResults, ok := article["article_results"].(map[string]interface{}); ok {
 			return articleResults
