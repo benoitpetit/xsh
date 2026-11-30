@@ -22,7 +22,7 @@ func TestGraphQLRequestRetryFlowOn404(t *testing.T) {
 	client.invalidateCacheHook = script.InvalidateHook
 	client.readDelayHook = script.ReadDelayHook
 
-	_, err := client.graphqlRequest("GET", "SearchTimeline", map[string]interface{}{"rawQuery": "golang"}, nil, "")
+	_, err := client.graphqlRequest("GET", "SearchTimeline", map[string]interface{}{"rawQuery": "golang"}, nil, "", nil)
 	if err != nil {
 		t.Fatalf("graphqlRequest returned error: %v", err)
 	}
@@ -113,7 +113,7 @@ func TestGraphQLRequestRetryFlowOn422(t *testing.T) {
 	client.invalidateCacheHook = script.InvalidateHook
 	client.writeDelayHook = script.WriteDelayHook
 
-	_, err := client.graphqlRequest("POST", "CreateTweet", map[string]interface{}{"tweet_text": "hello"}, nil, "")
+	_, err := client.graphqlRequest("POST", "CreateTweet", map[string]interface{}{"tweet_text": "hello"}, nil, "", nil)
 	if err == nil {
 		t.Fatal("graphqlRequest unexpectedly replayed a mutation after HTTP 422")
 	}
@@ -161,7 +161,7 @@ func TestGraphQLMutationRefreshesMissingEndpointCache(t *testing.T) {
 			}}
 			client.writeDelayHook = func() {}
 
-			if _, err := client.graphqlRequest("POST", tc.operation, map[string]interface{}{"tweet_id": "123"}, nil, ""); err != nil {
+			if _, err := client.graphqlRequest("POST", tc.operation, map[string]interface{}{"tweet_id": "123"}, nil, "", nil); err != nil {
 				t.Fatalf("graphqlRequest() error = %v", err)
 			}
 			if refreshCalls != 1 || requestCalls != 1 {
@@ -186,7 +186,7 @@ func TestGraphQLMutationUsesStaticFallbackWhenRefreshFails(t *testing.T) {
 		return map[string]interface{}{"data": map[string]interface{}{"ok": true}}, nil
 	}}
 	client.writeDelayHook = func() {}
-	if _, err := client.graphqlRequest("POST", "CreateTweet", map[string]interface{}{"tweet_text": "hello"}, nil, ""); err != nil {
+	if _, err := client.graphqlRequest("POST", "CreateTweet", map[string]interface{}{"tweet_text": "hello"}, nil, "", nil); err != nil {
 		t.Fatalf("graphqlRequest() error = %v", err)
 	}
 	if refreshCalls != 1 || requestCalls != 1 {
@@ -255,7 +255,7 @@ func TestGraphQLRequestRetryFlowOnBodyStaleError(t *testing.T) {
 	client.invalidateCacheHook = script.InvalidateHook
 	client.readDelayHook = script.ReadDelayHook
 
-	_, err := client.graphqlRequest("GET", "UserTweets", map[string]interface{}{"userId": "123"}, nil, "")
+	_, err := client.graphqlRequest("GET", "UserTweets", map[string]interface{}{"userId": "123"}, nil, "", nil)
 	if err != nil {
 		t.Fatalf("graphqlRequest returned error: %v", err)
 	}
@@ -285,7 +285,7 @@ func TestGraphQLRequestReturnsErrorAfterRetryExhausted(t *testing.T) {
 	client.refreshEndpointsHook = script.RefreshHook
 	client.invalidateCacheHook = script.InvalidateHook
 
-	_, err := client.graphqlRequest("GET", "TweetDetail", map[string]interface{}{"focalTweetId": "1"}, nil, "")
+	_, err := client.graphqlRequest("GET", "TweetDetail", map[string]interface{}{"focalTweetId": "1"}, nil, "", nil)
 	if err == nil {
 		t.Fatalf("expected graphqlRequest to return an error")
 	}

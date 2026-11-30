@@ -1,0 +1,78 @@
+{
+  "data": {
+    "tweetResult": [
+      {
+        "result": {
+          "__typename": "Tweet",
+          "rest_id": "2117512471930167377",
+          "article": {
+            "article_results": {
+              "result": {
+                "rest_id": "article-123",
+                "title": "Test Article Title",
+                "preview_text": "This is a preview of the test article.",
+                "cover_media": {
+                  "media_info": {
+                    "original_img_url": "https://example.com/cover.png"
+                  }
+                },
+                "media_entities": [
+                  {
+                    "media_id": "media-1",
+                    "media_info": {
+                      "original_img_url": "https://example.com/inline.png"
+                    }
+                  }
+                ],
+                "content_state": {
+                  "entityMap": [
+                    {
+                      "key": 0,
+                      "value": {
+                        "type": "LINK",
+                        "data": {
+                          "url": "https://example.com"
+                        }
+                      }
+                    }
+                  ],
+                  "blocks": [
+                    {
+                      "type": "header-two",
+                      "text": "Test Header",
+                      "inlineStyleRanges": []
+                    },
+                    {
+                      "type": "unstyled",
+                      "text": "Body text",
+                      "inlineStyleRanges": [
+                        {
+                          "offset": 0,
+                          "length": 4,
+                          "style": "Bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "unstyled",
+                      "text": "Example",
+                      "entityRanges": [
+                        {
+                          "offset": 0,
+                          "length": 7,
+                          "key": 0
+                        }
+                      ],
+                      "inlineStyleRanges": []
+                    }
+                  ]
+                },
+                "plain_text": "Test Header\nBody text\nExample"
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

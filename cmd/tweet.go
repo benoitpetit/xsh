@@ -104,7 +104,12 @@ For tweets containing articles (long-form content), use --export to save as Mark
 		// Check for article and handle export
 		if exportArticle != "" {
 			articleData, err := core.GetArticle(client, args[0])
-			if err != nil || articleData == nil {
+			if err != nil {
+				fmt.Println(display.Error(fmt.Sprintf("Failed to fetch article: %v", err)))
+				abortCommand(core.ExitError)
+				return nil
+			}
+			if articleData == nil {
 				fmt.Println(display.Warning("No article found in this tweet"))
 				abortCommand(core.ExitError)
 				return nil

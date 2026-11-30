@@ -25,21 +25,83 @@ type ArticleResult struct {
 
 // GetArticle fetches article data for a tweet that contains an article
 func GetArticle(client *XClient, tweetID string) (map[string]interface{}, error) {
-	// Use TweetDetail query to get full tweet data including article
+	// Use TweetResultsByRestIds — the known-good variable set from GetTweetsByIDs
 	variables := map[string]interface{}{
-		"focalTweetId":         tweetID,
-		"withArticle":          true,
-		"withArticlePlainText": false,
-		"withArticleRichText":  true,
+		"tweetIds":                               []string{tweetID},
+		"includePromotedContent":                 false,
+		"withBirdwatchNotes":                     false,
+		"withVoice":                              true,
+		"withCommunity":                          true,
+		"withQuickPromoteEligibilityTweetFields": false,
 	}
 
-	data, err := client.GraphQLGet("TweetDetail", variables)
+	// Request article-specific field toggles
+	toggles := map[string]bool{
+		"withArticlePlainText":        true,
+		"withArticleRichContentState": true,
+	}
+
+	data, err := client.GraphQLGetWithFieldToggles("TweetResultsByRestIds", variables, toggles)
 	if err != nil {
 		return nil, err
 	}
 
-	// Navigate to find article_results
+	// Primary path: tweetResult[] response shape
+	if article := extractArticleFromTweetResults(data); article != nil {
+		return article, nil
+	}
+
+	// Fallback: legacy threaded_conversation_with_injections_v2 shape
 	return extractArticleFromTweetData(data), nil
+}
+
+// extractArticleFromTweetResults extracts article data from a TweetResultsByRestIds response.
+// Path: data.tweetResult[].result.article.article_results
+// Handles TweetWithVisibilityResults wrapper (unwraps result.tweet).
+func extractArticleFromTweetResults(data map[string]interface{}) map[string]interface{} {
+	dataRoot, ok := data["data"].(map[string]interface{})
+	if !ok {
+		return nil
+	}
+
+	tweetResults, ok := dataRoot["tweetResult"].([]interface{})
+	if !ok {
+		return nil
+	}
+
+	for _, tr := range tweetResults {
+		trMap, ok := tr.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		result, ok := trMap["result"].(map[string]interface{})
+		if !ok {
+			continue
+		}
+
+		if article := extractArticleFromResult(result); article != nil {
+			return article
+		}
+	}
+
+	return nil
+}
+
+// extractArticleFromResult looks for article data on a single tweet result map.
+// Tries result.article.article_results first, then result.article_results.
+// TweetWithVisibilityResults wrappers are unwrapped so both the TweetResults
+// and legacy thread shapes resolve the same way.
+func extractArticleFromResult(result map[string]interface{}) map[string]interface{} {
+	result = unwrapTweetResult(result)
+	if article, ok := result["article"].(map[string]interface{}); ok {
+		if articleResults, ok := article["article_results"].(map[string]interface{}); ok {
+			return articleResults
+		}
+	}
+	if articleResults, ok := result["article_results"].(map[string]interface{}); ok {
+		return articleResults
+	}
+	return nil
 }
 
 // extractArticleFromTweetData extracts article data from tweet detail response
@@ -98,9 +160,8 @@ func extractArticleFromTweetData(data map[string]interface{}) map[string]interfa
 				continue
 			}
 
-			// Check for article_results
-			if articleResults, ok := result["article_results"].(map[string]interface{}); ok {
-				return articleResults
+			if article := extractArticleFromResult(result); article != nil {
+				return article
 			}
 		}
 	}

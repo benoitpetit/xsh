@@ -36,7 +36,7 @@ func TestGraphQLMutation422IsNotReplayed(t *testing.T) {
 		return nil, &APIError{Message: "HTTP 422", StatusCode: 422}
 	}
 
-	_, err := client.graphqlRequest("POST", "CreateTweet", map[string]interface{}{"tweet_text": "hello"}, nil, "")
+	_, err := client.graphqlRequest("POST", "CreateTweet", map[string]interface{}{"tweet_text": "hello"}, nil, "", nil)
 	if err == nil || calls != 1 {
 		t.Fatalf("graphqlRequest() error=%v calls=%d, want one mutation attempt", err, calls)
 	}
