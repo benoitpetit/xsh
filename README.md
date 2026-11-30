@@ -40,6 +40,7 @@ your browser session, so you do not need an API key.
 - [Endpoint Management](#endpoint-management)
 - [Diagnostics & Status](#diagnostics--status)
 - [Development](#development)
+- [Security](#security)
 
 ---
 
@@ -855,9 +856,17 @@ core/
 
 ## Security
 
+xsh is an independent open-source client, not a hosted service. It reuses your
+own browser session (cookies read locally) and only accesses what that account
+can already see in a browser. It is not affiliated with or endorsed by X;
+review X's Terms of Service before using any third-party client.
+
+For the full data disclosure — what the CLI and the website touch, and what
+they do not — see https://xsh.devbyben.fr/privacy.
+
 - Credentials stored locally with `0600` permissions
 - No data sent to third parties — direct API calls to X/Twitter only
-- TLS fingerprinting (uTLS) to avoid bot detection
+- TLS fingerprinting (uTLS) so requests look like the browser client they come from
 - Cookie values sanitized per RFC 6265 before use
 
 ---
