@@ -646,23 +646,28 @@ func (c *XClient) waitForRetryAfter(delay time.Duration) error {
 // GraphQLGet makes a GraphQL GET request with auto-retry on stale endpoint IDs.
 // Matches Python's _graphql_request behavior exactly.
 func (c *XClient) GraphQLGet(operation string, variables map[string]interface{}) (map[string]interface{}, error) {
-	return c.graphqlRequest("GET", operation, variables, nil, "")
+	return c.graphqlRequest("GET", operation, variables, nil, "", nil)
 }
 
 // GraphQLGetWithReferer makes a GraphQL GET request with a custom referer header.
 func (c *XClient) GraphQLGetWithReferer(operation string, variables map[string]interface{}, referer string) (map[string]interface{}, error) {
-	return c.graphqlRequest("GET", operation, variables, nil, referer)
+	return c.graphqlRequest("GET", operation, variables, nil, referer, nil)
+}
+
+// GraphQLGetWithFieldToggles makes a GraphQL GET request with custom field toggles.
+func (c *XClient) GraphQLGetWithFieldToggles(operation string, variables map[string]interface{}, toggles map[string]bool) (map[string]interface{}, error) {
+	return c.graphqlRequest("GET", operation, variables, nil, "", toggles)
 }
 
 // GraphQLPost makes a GraphQL POST request (for write operations) with auto-retry on stale endpoint IDs.
 // Matches Python's behavior exactly: sends variables, features (from op_features), and queryId
 func (c *XClient) GraphQLPost(operation string, variables map[string]interface{}) (map[string]interface{}, error) {
-	return c.graphqlRequest("POST", operation, variables, nil, "")
+	return c.graphqlRequest("POST", operation, variables, nil, "", nil)
 }
 
 // GraphQLPostWithReferer makes a GraphQL POST request with a custom referer header.
 func (c *XClient) GraphQLPostWithReferer(operation string, variables map[string]interface{}, referer string) (map[string]interface{}, error) {
-	return c.graphqlRequest("POST", operation, variables, nil, referer)
+	return c.graphqlRequest("POST", operation, variables, nil, referer, nil)
 }
 
 // graphqlRequest makes a GraphQL request with auto-retry on stale endpoint IDs.
@@ -674,6 +679,7 @@ func (c *XClient) graphqlRequest(
 	variables map[string]interface{},
 	features map[string]bool,
 	referer string,
+	fieldToggles map[string]bool,
 ) (map[string]interface{}, error) {
 	if err := c.requestContext().Err(); err != nil {
 		return nil, err
@@ -708,10 +714,14 @@ func (c *XClient) graphqlRequest(
 		var err error
 
 		if method == "GET" {
+			resolvedToggles := DefaultFieldToggles
+			if fieldToggles != nil {
+				resolvedToggles = fieldToggles
+			}
 			params := map[string]interface{}{
 				"variables":    variables,
 				"features":     resolvedFeatures,
-				"fieldToggles": DefaultFieldToggles,
+				"fieldToggles": resolvedToggles,
 			}
 			result, err = c.executeRequestWithOperation("GET", urlStr, params, nil, c.effectivePolicy().ReadAttempts, referer, operation)
 		} else {
