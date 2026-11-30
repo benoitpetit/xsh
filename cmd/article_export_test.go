@@ -181,8 +181,7 @@ func TestArticleExportSurfacesAPIFailure(t *testing.T) {
 	t.Setenv("X_CT0", "test_ct0_token")
 	t.Setenv("SSL_CERT_FILE", caFile)
 
-	oldArgs := rootCmd.Flags().Args()
-	defer rootCmd.SetArgs(oldArgs)
+	defer rootCmd.SetArgs([]string{})
 	oldJSON, oldYAML, oldCompact := jsonOutput, yamlOutput, compactMode
 	defer func() { jsonOutput, yamlOutput, compactMode = oldJSON, oldYAML, oldCompact }()
 	jsonOutput, yamlOutput, compactMode = false, false, false
