@@ -22,10 +22,7 @@ func EnsurePrivateDir(path string) error {
 	if !info.IsDir() {
 		return fmt.Errorf("private storage path %q is not a directory", path)
 	}
-	if info.Mode().Perm()&0077 != 0 {
-		return fmt.Errorf("private directory %q has unsafe permissions %o", path, info.Mode().Perm())
-	}
-	return nil
+	return enforcePrivateDir(path, info)
 }
 
 // WriteFileAtomic writes data through a synced temporary file and rename.
