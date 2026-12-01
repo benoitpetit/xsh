@@ -8,7 +8,9 @@
 $ErrorActionPreference = "Stop"
 
 # Configuration
-$Repo = "benoitpetit/xsh"
+$GitGayApi = "https://git.gay/api/v1/repos/starbyte/xsh"
+$GitHubApi = "https://api.github.com/repos/benoitpetit/xsh"
+$GitGayDownload = "https://git.gay/starbyte/xsh/releases/download"
 $BinaryName = "xsh.exe"
 $InstallDir = "$env:LOCALAPPDATA\xsh"
 
@@ -37,35 +39,78 @@ function Detect-Platform {
 # Dependency check
 function Check-Dependencies {
     try {
-        $null = Invoke-WebRequest -Uri "https://github.com" -Method HEAD -TimeoutSec 5
+        $null = Invoke-WebRequest -Uri "https://git.gay" -Method HEAD -TimeoutSec 5
     } catch {
         Write-Error "Unable to connect to the internet"
         exit 1
     }
 }
 
+function Get-LatestVersionFrom {
+    param($Api)
+
+    try {
+        $tags = Invoke-RestMethod -Uri "$Api/tags?per_page=100" -TimeoutSec 10
+        $versionPattern = '^v?(\d+)\.(\d+)\.(\d+)$'
+        $versions = $tags | Where-Object { $_.name -match $versionPattern } |
+            ForEach-Object { [pscustomobject]@{ Name = $_.name; Parts = @($Matches[1], $Matches[2], $Matches[3] | ForEach-Object { [int]$_ }) } } |
+            Sort-Object -Property @{ Expression = { $_.Parts[0] } }, @{ Expression = { $_.Parts[1] } }, @{ Expression = { $_.Parts[2] } } -Descending
+        if ($versions.Count -gt 0) { return $versions[0].Name }
+    } catch {
+        return $null
+    }
+    return $null
+}
+
 # Get latest version
 function Get-LatestVersion {
     Write-Info "Fetching latest release..."
 
-    try {
-        $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" -TimeoutSec 10
-        $script:Version = $release.tag_name
-        Write-Info "Version: $script:Version"
-    } catch {
+    $version = Get-LatestVersionFrom $GitGayApi
+    if (-not $version) {
+        Write-Warning "git.gay unreachable, falling back to GitHub"
+        $version = Get-LatestVersionFrom $GitHubApi
+    }
+    if (-not $version) {
         Write-Error "Unable to fetch latest version"
         exit 1
+    }
+
+    $script:Version = $version
+    Write-Info "Version: $script:Version"
+}
+
+function Test-AssetChecksum {
+    param($File, $Asset)
+
+    $manifest = Join-Path $env:TEMP "xsh-checksums-$([guid]::NewGuid().ToString('N')).txt"
+    try {
+        Invoke-WebRequest -Uri "$GitGayDownload/$script:Version/checksums.txt" -OutFile $manifest -TimeoutSec 60
+        $line = Get-Content $manifest | Where-Object { $_ -match "\s$([regex]::Escape($Asset))$" } | Select-Object -First 1
+        if (-not $line) {
+            Write-Error "No checksum found for $Asset"
+            return $false
+        }
+        $expected = ($line -split '\s+')[0]
+        $actual = (Get-FileHash -Path $File -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($actual -ne $expected.ToLowerInvariant()) {
+            Write-Error "SHA-256 mismatch for $Asset"
+            return $false
+        }
+        Write-Success "SHA-256 verified"
+        return $true
+    } finally {
+        Remove-Item -Path $manifest -ErrorAction SilentlyContinue
     }
 }
 
 # Installation
 function Install-xsh {
     $assetName = "xsh-windows-$script:Arch.exe"
-    $downloadUrl = "https://github.com/$Repo/releases/download/$script:Version/$assetName"
+    $downloadUrl = "$GitGayDownload/$script:Version/$assetName"
 
     Write-Info "Downloading from: $downloadUrl"
 
-    # Create installation directory
     if (!(Test-Path $InstallDir)) {
         New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
     }
@@ -76,6 +121,11 @@ function Install-xsh {
         Invoke-WebRequest -Uri $downloadUrl -OutFile $tempFile -TimeoutSec 60
     } catch {
         Write-Error "Download failed: $_"
+        exit 1
+    }
+
+    if (-not (Test-AssetChecksum -File $tempFile -Asset $assetName)) {
+        Remove-Item -Path $tempFile -ErrorAction SilentlyContinue
         exit 1
     }
 
@@ -103,7 +153,6 @@ function Show-Welcome {
     Write-Host "║                                      ║" -ForegroundColor Cyan
     Write-Host "║   xsh - Twitter/X CLI Installer      ║" -ForegroundColor Cyan
     Write-Host "║           (Windows/PowerShell)       ║" -ForegroundColor Cyan
-    Write-Host "║                                      ║" -ForegroundColor Cyan
     Write-Host "╚══════════════════════════════════════╝" -ForegroundColor Cyan
     Write-Host ""
 }
@@ -118,7 +167,7 @@ function Show-PostInstall {
     Write-Host "  xsh feed             # Timeline"
     Write-Host "  xsh --help           # Help"
     Write-Host ""
-    Write-Host "Documentation: https://github.com/$Repo"
+    Write-Host "Documentation: https://git.gay/starbyte/xsh"
     Write-Host ""
     Write-Warning "Restart PowerShell to use 'xsh' if this is the first installation"
     Write-Host ""
