@@ -871,6 +871,21 @@ they do not — see https://xsh.devbyben.fr/privacy.
 
 ---
 
+## Relay and failover
+
+The source of truth stays on GitHub, but everything users download comes from the automatic [git.gay](https://git.gay/starbyte/xsh) relay:
+
+- Git mirror: `https://git.gay/starbyte/xsh` (all branches and tags, updated on every push).
+- Releases: binaries, archives and `checksums.txt` on `https://git.gay/starbyte/xsh/releases`.
+- Go module: `go install git.gay/starbyte/xsh@latest`. If the public Go proxy cannot reach git.gay, use `GOPROXY=direct` (or `GONOPROXY=git.gay`).
+- Website relay: `https://starbyte.pages.gay/xsh_website/`, including a raw `install` script at its root.
+
+Installers and `xsh update` try git.gay first and fall back to GitHub only when git.gay fails. SHA-256 of every downloaded binary is checked against `checksums.txt` before installation. If GitHub disappears, no command above changes.
+
+git.gay states that you are responsible for your own backups; the relay protects against GitHub being closed, not against the relay itself becoming unavailable.
+
+---
+
 ## About
 
 **xsh** is a Go reimplementation of the original [clix](https://github.com/spideystreet/clix) Python project. It focuses on performance, reliability, and modern Go practices.

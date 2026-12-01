@@ -190,6 +190,10 @@ The default configuration is `~/.config/xsh/config.toml`. Use `xsh config path`,
 
 For a failed command, preserve stderr for diagnosis, check the exit code, and do not retry a mutation automatically. Use `--help` for the exact flags of the installed version: `xsh <command> --help`.
 
+## Relay
+
+GitHub remains the source of truth; user-facing downloads come from the git.gay mirror. Install with `go install git.gay/starbyte/xsh@latest` or the short URL `https://xsh.devbyben.fr/install`. `xsh update` resolves versions from `https://git.gay/api/v1/repos/starbyte/xsh/tags`, falls back to GitHub only if git.gay fails, and verifies SHA-256 against `checksums.txt`. The static website relay is `https://starbyte.pages.gay/xsh_website/`. If the Go proxy cannot reach git.gay, set `GOPROXY=direct`. git.gay does not guarantee backups; keep your own copy.
+
 ## Agent checklist
 
 Before acting: authenticate the intended account, choose CLI or MCP, choose a machine-readable format, and identify the exact target. After reading: validate IDs and cursors and report the source command/tool. Before writing: confirm the side effect, avoid duplicate retries, and verify the result with a read operation when practical.

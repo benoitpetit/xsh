@@ -1,0 +1,20 @@
+name: Sync git.gay mirror
+
+on:
+  push:
+    branches: ['**']
+    tags: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Forgejo pull mirror
+        run: |
+          curl -fsS -X POST \
+            -H "Authorization: token ${{ secrets.GITGAY_TOKEN }}" \
+            "https://git.gay/api/v1/repos/starbyte/xsh/mirror-sync"
