@@ -1,0 +1,31 @@
+name: Mirror a release on demand
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Exact GitHub release tag to mirror to git.gay
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "${{ inputs.tag }}" --repo benoitpetit/xsh --dir ./release-assets --clobber
+
+      - name: Mirror to git.gay
+        env:
+          GITGAY_TOKEN: ${{ secrets.GITGAY_TOKEN }}
+        run: |
+          echo "token length: ${#GITGAY_TOKEN}"
+          bash -x scripts/mirror-release.sh "${{ inputs.tag }}" ./release-assets
