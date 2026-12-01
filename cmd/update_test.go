@@ -49,36 +49,111 @@ func TestCompareReleaseVersions(t *testing.T) {
 	}
 }
 
+func TestResolveLatestTagFiltersLegacyTag(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `[{"name":"latest"},{"name":"v0.1.9"},{"name":"v0.2.0"},{"name":"not-a-version"}]`)
+	}))
+	defer server.Close()
+	oldGay, oldHub := gitGayTagsURL, gitHubTagsURL
+	gitGayTagsURL, gitHubTagsURL = server.URL, "http://127.0.0.1:1/unused"
+	t.Cleanup(func() { gitGayTagsURL, gitHubTagsURL = oldGay, oldHub })
+
+	tag, err := resolveLatestTag(context.Background(), server.Client())
+	if err != nil || tag != "v0.2.0" {
+		t.Fatalf("resolveLatestTag() = %q, %v; want v0.2.0", tag, err)
+	}
+}
+
+func TestResolveLatestTagFallsBackToGitHub(t *testing.T) {
+	gay := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	defer gay.Close()
+	hub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `[{"name":"latest"},{"name":"v0.3.0"}]`)
+	}))
+	defer hub.Close()
+	oldGay, oldHub := gitGayTagsURL, gitHubTagsURL
+	gitGayTagsURL, gitHubTagsURL = gay.URL, hub.URL
+	t.Cleanup(func() { gitGayTagsURL, gitHubTagsURL = oldGay, oldHub })
+
+	tag, err := resolveLatestTag(context.Background(), gay.Client())
+	if err != nil || tag != "v0.3.0" {
+		t.Fatalf("resolveLatestTag() = %q, %v; want v0.3.0", tag, err)
+	}
+}
+
+func TestValidateReleaseAssetURL(t *testing.T) {
+	for _, test := range []struct {
+		name string
+		url  string
+		want bool
+	}{
+		{"gitgay", "https://git.gay/starbyte/xsh/releases/download/v0.2.1/xsh-linux-amd64", true},
+		{"github-legacy", "https://git.gay/starbyte/xsh/releases/download/v0.2.1/xsh-linux-amd64", true},
+		{"untrusted-host", "https://example.org/xsh-linux-amd64", false},
+		{"wrong-tag", "https://git.gay/starbyte/xsh/releases/download/v0.2.0/xsh-linux-amd64", false},
+		{"query", "https://git.gay/starbyte/xsh/releases/download/v0.2.1/xsh-linux-amd64?x=1", false},
+		{"fragment", "https://git.gay/starbyte/xsh/releases/download/v0.2.1/xsh-linux-amd64#x", false},
+	} {
+		err := validateReleaseAssetURL(test.url, "v0.2.1", "xsh-linux-amd64")
+		if test.want && err != nil {
+			t.Errorf("%s: unexpected error: %v", test.name, err)
+		}
+		if !test.want && err == nil {
+			t.Errorf("%s: untrusted URL accepted", test.name)
+		}
+	}
+}
+
+func TestParseChecksumManifest(t *testing.T) {
+	manifest := strings.Join([]string{
+		strings.Repeat("a", 64) + "  xsh-linux-amd64",
+		strings.Repeat("b", 64) + "  xsh-windows-amd64.exe",
+	}, "\n")
+	got, err := parseChecksumManifest(manifest)
+	if err != nil || len(got) != 2 || got["xsh-linux-amd64"] != strings.Repeat("a", 64) {
+		t.Fatalf("parseChecksumManifest() = %#v, %v", got, err)
+	}
+	if _, err := parseChecksumManifest("nothex  xsh-linux-amd64"); err == nil {
+		t.Fatal("malformed digest accepted")
+	}
+}
+
 func TestSelectReleaseAsset(t *testing.T) {
-	release := githubRelease{TagName: "v0.1.2"}
-	release.Assets = append(release.Assets, struct {
-		Name               string `json:"name"`
-		BrowserDownloadURL string `json:"browser_download_url"`
-		Digest             string `json:"digest"`
-		Size               int64  `json:"size"`
-	}{"xsh-linux-amd64", "https://github.com/benoitpetit/xsh/releases/download/v0.1.2/xsh-linux-amd64", "sha256:" + strings.Repeat("a", 64), 42})
-	if asset, err := selectReleaseAsset(release, "linux", "amd64"); err != nil || asset.Size != 42 {
+	release := releaseInfo{TagName: "v0.1.2"}
+	release.Assets = []releaseAssetAPI{{
+		Name:               "xsh-linux-amd64",
+		BrowserDownloadURL: "https://git.gay/starbyte/xsh/releases/download/v0.1.2/xsh-linux-amd64",
+		Size:               42,
+	}}
+	checksums := map[string]string{"xsh-linux-amd64": strings.Repeat("a", 64)}
+	if asset, err := selectReleaseAsset(release, checksums, "linux", "amd64"); err != nil || asset.Size != 42 {
 		t.Fatalf("selectReleaseAsset() = %#v, %v", asset, err)
 	}
-	release.Assets[0].Digest = ""
-	if _, err := selectReleaseAsset(release, "linux", "amd64"); err == nil {
-		t.Fatal("missing digest accepted")
+	delete(checksums, "xsh-linux-amd64")
+	if _, err := selectReleaseAsset(release, checksums, "linux", "amd64"); err == nil {
+		t.Fatal("missing checksum accepted")
 	}
-	release.Assets[0].Digest = "sha256:" + strings.Repeat("a", 64)
+	checksums["xsh-linux-amd64"] = strings.Repeat("a", 64)
 	release.Assets[0].BrowserDownloadURL = "https://example.org/xsh-linux-amd64"
-	if _, err := selectReleaseAsset(release, "linux", "amd64"); err == nil {
+	if _, err := selectReleaseAsset(release, checksums, "linux", "amd64"); err == nil {
 		t.Fatal("untrusted asset URL accepted")
 	}
 }
 
-func TestFetchLatestRelease(t *testing.T) {
+func TestFetchReleaseByTag(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprint(w, `{"tag_name":"v0.1.2","assets":[]}`)
+		if r.URL.Path != "/releases/tags/v0.1.2" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		fmt.Fprint(w, `{"tag_name":"v0.1.2","assets":[{"name":"checksums.txt","browser_download_url":"https://git.gay/starbyte/xsh/releases/download/v0.1.2/checksums.txt","size":10}]}`)
 	}))
 	defer server.Close()
-	release, err := fetchLatestRelease(context.Background(), server.Client(), server.URL)
-	if err != nil || release.TagName != "v0.1.2" {
-		t.Fatalf("fetchLatestRelease() = %#v, %v", release, err)
+	release, err := fetchReleaseByTag(context.Background(), server.Client(), server.URL, "v0.1.2")
+	if err != nil || release.TagName != "v0.1.2" || len(release.Assets) != 1 || release.Assets[0].Name != "checksums.txt" {
+		t.Fatalf("fetchReleaseByTag() = %#v, %v", release, err)
 	}
 }
 

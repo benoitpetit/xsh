@@ -3,8 +3,8 @@ package tests
 import (
 	"testing"
 
-	"github.com/benoitpetit/xsh/models"
-	"github.com/benoitpetit/xsh/utils"
+	"git.gay/starbyte/xsh/models"
+	"git.gay/starbyte/xsh/utils"
 )
 
 // TestScoreTweet tests engagement score calculation

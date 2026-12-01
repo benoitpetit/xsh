@@ -3,7 +3,7 @@ package cmd
 import (
 	"fmt"
 
-	"github.com/benoitpetit/xsh/display"
+	"git.gay/starbyte/xsh/display"
 	"github.com/spf13/cobra"
 )
 

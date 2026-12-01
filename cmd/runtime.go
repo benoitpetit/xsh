@@ -6,7 +6,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/benoitpetit/xsh/core"
+	"git.gay/starbyte/xsh/core"
 )
 
 const coreExitError = core.ExitError

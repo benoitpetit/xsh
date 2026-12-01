@@ -4,7 +4,7 @@ package core
 import (
 	"net/url"
 
-	"github.com/benoitpetit/xsh/models"
+	"git.gay/starbyte/xsh/models"
 )
 
 // GetQuoteTweets fetches tweets that quote a specific tweet

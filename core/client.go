@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/benoitpetit/xsh/utils"
+	"git.gay/starbyte/xsh/utils"
 )
 
 // Verbose enables detailed logging of HTTP requests and responses

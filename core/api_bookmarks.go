@@ -2,7 +2,7 @@
 package core
 
 import (
-	"github.com/benoitpetit/xsh/models"
+	"git.gay/starbyte/xsh/models"
 )
 
 // BookmarkFolder represents a bookmark folder

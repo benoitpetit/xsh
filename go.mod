@@ -1,4 +1,4 @@
-module github.com/benoitpetit/xsh
+module git.gay/starbyte/xsh
 
 go 1.24
 

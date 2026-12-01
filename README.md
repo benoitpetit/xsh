@@ -66,7 +66,7 @@ your browser session, so you do not need an API key.
 Requires [Go 1.24+](https://go.dev/doc/install):
 
 ```bash
-go install github.com/benoitpetit/xsh@latest
+go install git.gay/starbyte/xsh@latest
 ```
 
 ### Using Install Script
@@ -83,11 +83,11 @@ iwr -useb https://xsh.devbyben.fr/install | iex
 
 ### Pre-built Binaries
 
-Download from [Releases](https://github.com/benoitpetit/xsh/releases):
+Download from [Releases](https://git.gay/starbyte/xsh/releases):
 
 ```bash
 # Linux (amd64)
-curl -L https://github.com/benoitpetit/xsh/releases/latest/download/xsh-linux-amd64 -o xsh && \
+curl -L https://git.gay/starbyte/xsh/releases/latest/download/xsh-linux-amd64 -o xsh && \
 chmod +x xsh && \
 sudo mv xsh /usr/local/bin/
 ```
@@ -107,7 +107,7 @@ separate command that refreshes X GraphQL endpoint IDs.
 ### From Source
 
 ```bash
-git clone https://github.com/benoitpetit/xsh
+git clone https://git.gay/starbyte/xsh
 cd xsh
 go build -o xsh .
 sudo mv xsh /usr/local/bin/
@@ -819,7 +819,7 @@ xsh version
 
 ```bash
 # Clone
-git clone https://github.com/benoitpetit/xsh
+git clone https://git.gay/starbyte/xsh
 cd xsh
 
 # Build

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/benoitpetit/xsh/models"
+	"git.gay/starbyte/xsh/models"
 )
 
 func TestRunWithWatchHonorsRuntimeCancellation(t *testing.T) {

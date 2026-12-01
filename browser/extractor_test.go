@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/benoitpetit/xsh/core"
+	"git.gay/starbyte/xsh/core"
 )
 
 func TestExtractFromPathsFallsBackToLaterProfile(t *testing.T) {

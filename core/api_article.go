@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/benoitpetit/xsh/models"
-	"github.com/benoitpetit/xsh/utils"
+	"git.gay/starbyte/xsh/models"
+	"git.gay/starbyte/xsh/utils"
 )
 
 // ArticleResult represents a Twitter/X article (long-form content)

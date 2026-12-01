@@ -4,7 +4,7 @@ package tests
 import (
 	"testing"
 
-	"github.com/benoitpetit/xsh/core"
+	"git.gay/starbyte/xsh/core"
 )
 
 func TestSearchJobs(t *testing.T) {

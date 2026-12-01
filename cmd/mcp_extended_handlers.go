@@ -4,8 +4,8 @@ package cmd
 import (
 	"fmt"
 
-	"github.com/benoitpetit/xsh/core"
-	"github.com/benoitpetit/xsh/models"
+	"git.gay/starbyte/xsh/core"
+	"git.gay/starbyte/xsh/models"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 

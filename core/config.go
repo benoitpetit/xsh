@@ -6,7 +6,7 @@ import (
 	"os"
 
 	"github.com/BurntSushi/toml"
-	"github.com/benoitpetit/xsh/utils"
+	"git.gay/starbyte/xsh/utils"
 )
 
 // DisplayConfig contains display settings

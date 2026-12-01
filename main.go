@@ -66,8 +66,8 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/benoitpetit/xsh/cmd"
-	"github.com/benoitpetit/xsh/core"
+	"git.gay/starbyte/xsh/cmd"
+	"git.gay/starbyte/xsh/core"
 )
 
 // globalMonitor holds the endpoint monitor for cleanup

@@ -4,7 +4,7 @@ package core
 import (
 	"strings"
 
-	"github.com/benoitpetit/xsh/models"
+	"git.gay/starbyte/xsh/models"
 )
 
 // Community represents a Twitter/X community

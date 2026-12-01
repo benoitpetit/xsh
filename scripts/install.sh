@@ -4,7 +4,7 @@
 # Usage: curl -fsSL https://xsh.devbyben.fr/install | bash
 #
 # For Windows, download the .exe directly from:
-# https://github.com/benoitpetit/xsh/releases/latest
+# https://git.gay/starbyte/xsh/releases/latest
 
 set -e
 
@@ -52,7 +52,7 @@ detect_os() {
         mingw*|msys*|cygwin*)
             print_error "Windows detected. This bash script does not support Windows."
             print_info "Please download the .exe file directly from:"
-            print_info "https://github.com/benoitpetit/xsh/releases/latest"
+            print_info "https://git.gay/starbyte/xsh/releases/latest"
             exit 1
             ;;
         *)

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/benoitpetit/xsh/core"
+	"git.gay/starbyte/xsh/core"
 )
 
 func TestTweetCommandsReturnNonZeroExitCodeOnAPIFailure(t *testing.T) {

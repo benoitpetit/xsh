@@ -25,7 +25,7 @@ The CLI and MCP server use the same local configuration and authenticated accoun
 ## Install and authenticate
 
 ```bash
-go install github.com/benoitpetit/xsh@latest
+go install git.gay/starbyte/xsh@latest
 # or: curl -fsSL https://xsh.devbyben.fr/install | bash
 
 xsh auth login                         # auto-detect Chrome/Firefox/Brave/Edge/Chromium
