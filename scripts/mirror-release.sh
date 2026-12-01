@@ -7,6 +7,11 @@ tag="${1:?usage: mirror-release.sh <tag> <assets-dir>}"
 assets_dir="${2:?usage: mirror-release.sh <tag> <assets-dir>}"
 api="${GITGAY_API_BASE:-https://git.gay/api/v1/repos/starbyte/xsh}"
 token="${GITGAY_TOKEN:?GITGAY_TOKEN is required}"
+# Some secret stores hand the value back wrapped in quotes or with whitespace.
+token="${token#$'\''}"; token="${token%$'\''}"
+token="${token#\"}"; token="${token%\"}"
+token="$(printf '%s' "$token" | tr -d '[:space:]')"
+echo "git.gay token length: ${#token}"
 
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 source "$script_dir/checksums.sh"
