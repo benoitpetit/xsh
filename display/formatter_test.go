@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/benoitpetit/xsh/models"
+	"git.gay/starbyte/xsh/models"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/termenv"
 )

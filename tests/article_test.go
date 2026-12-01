@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/benoitpetit/xsh/utils"
+	"git.gay/starbyte/xsh/utils"
 )
 
 func TestArticleToMarkdown(t *testing.T) {

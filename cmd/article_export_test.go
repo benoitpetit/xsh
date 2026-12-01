@@ -24,7 +24,7 @@ import (
 
 	"golang.org/x/net/http2"
 
-	"github.com/benoitpetit/xsh/core"
+	"git.gay/starbyte/xsh/core"
 )
 
 // newTestCA generates a self-signed CA and a server certificate for the given

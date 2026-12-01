@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/benoitpetit/xsh/models"
+	"git.gay/starbyte/xsh/models"
 )
 
 // extractTweetsFromTimeline extracts tweets and cursors from a timeline-style API response

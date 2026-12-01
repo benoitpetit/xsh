@@ -3,7 +3,7 @@ package cmd
 import (
 	"testing"
 
-	"github.com/benoitpetit/xsh/core"
+	"git.gay/starbyte/xsh/core"
 )
 
 func TestEndpointDoctorWarningProvidesRepairCommand(t *testing.T) {

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/benoitpetit/xsh/models"
+	"git.gay/starbyte/xsh/models"
 )
 
 func TestEncodeJSONCompactUsesOneLine(t *testing.T) {

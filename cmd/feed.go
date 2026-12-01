@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/benoitpetit/xsh/core"
-	"github.com/benoitpetit/xsh/display"
-	"github.com/benoitpetit/xsh/models"
-	"github.com/benoitpetit/xsh/utils"
+	"git.gay/starbyte/xsh/core"
+	"git.gay/starbyte/xsh/display"
+	"git.gay/starbyte/xsh/models"
+	"git.gay/starbyte/xsh/utils"
 	"github.com/spf13/cobra"
 )
 

@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/benoitpetit/xsh/core"
-	"github.com/benoitpetit/xsh/display/frame"
-	"github.com/benoitpetit/xsh/models"
-	"github.com/benoitpetit/xsh/utils"
+	"git.gay/starbyte/xsh/core"
+	"git.gay/starbyte/xsh/display/frame"
+	"git.gay/starbyte/xsh/models"
+	"git.gay/starbyte/xsh/utils"
 	"github.com/charmbracelet/lipgloss"
 )
 

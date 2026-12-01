@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/benoitpetit/xsh/utils"
+	"git.gay/starbyte/xsh/utils"
 )
 
 // TestValidateTweetID tests tweet ID validation

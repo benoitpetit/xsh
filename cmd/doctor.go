@@ -7,8 +7,8 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/benoitpetit/xsh/core"
-	"github.com/benoitpetit/xsh/display"
+	"git.gay/starbyte/xsh/core"
+	"git.gay/starbyte/xsh/display"
 	"github.com/spf13/cobra"
 )
 

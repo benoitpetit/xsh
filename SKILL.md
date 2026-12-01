@@ -25,7 +25,7 @@ The CLI and MCP server use the same local configuration and authenticated accoun
 ## Install and authenticate
 
 ```bash
-go install github.com/benoitpetit/xsh@latest
+go install git.gay/starbyte/xsh@latest
 # or: curl -fsSL https://xsh.devbyben.fr/install | bash
 
 xsh auth login                         # auto-detect Chrome/Firefox/Brave/Edge/Chromium
@@ -189,6 +189,10 @@ The default configuration is `~/.config/xsh/config.toml`. Use `xsh config path`,
 | 3 | Rate limit |
 
 For a failed command, preserve stderr for diagnosis, check the exit code, and do not retry a mutation automatically. Use `--help` for the exact flags of the installed version: `xsh <command> --help`.
+
+## Relay
+
+GitHub remains the source of truth; user-facing downloads come from the git.gay mirror. Install with `go install git.gay/starbyte/xsh@latest` or the short URL `https://xsh.devbyben.fr/install`. `xsh update` resolves versions from `https://git.gay/api/v1/repos/starbyte/xsh/tags`, falls back to GitHub only if git.gay fails, and verifies SHA-256 against `checksums.txt`. The static website relay is `https://starbyte.pages.gay/xsh_website/`. If the Go proxy cannot reach git.gay, set `GOPROXY=direct`. git.gay does not guarantee backups; keep your own copy.
 
 ## Agent checklist
 

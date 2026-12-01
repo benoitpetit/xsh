@@ -21,22 +21,32 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const latestReleaseURL = "https://api.github.com/repos/benoitpetit/xsh/releases/latest"
+const gitGayAPIBase = "https://git.gay/api/v1/repos/starbyte/xsh"
+const gitHubAPIBase = "https://api.github.com/repos/benoitpetit/xsh"
 const maxReleaseMetadata = 2 << 20
 const maxBinarySize = 200 << 20
 
+var gitGayTagsURL = gitGayAPIBase + "/tags?per_page=100"
+var gitHubTagsURL = gitHubAPIBase + "/tags?per_page=100"
+
 var releaseVersionPattern = regexp.MustCompile(`^v?(\d+)\.(\d+)\.(\d+)$`)
 
-type githubRelease struct {
-	TagName    string `json:"tag_name"`
-	Draft      bool   `json:"draft"`
-	Prerelease bool   `json:"prerelease"`
-	Assets     []struct {
-		Name               string `json:"name"`
-		BrowserDownloadURL string `json:"browser_download_url"`
-		Digest             string `json:"digest"`
-		Size               int64  `json:"size"`
-	} `json:"assets"`
+type tagInfo struct {
+	Name string `json:"name"`
+}
+
+type releaseAssetAPI struct {
+	Name               string `json:"name"`
+	BrowserDownloadURL string `json:"browser_download_url"`
+	Digest             string `json:"digest"`
+	Size               int64  `json:"size"`
+}
+
+type releaseInfo struct {
+	TagName    string            `json:"tag_name"`
+	Draft      bool              `json:"draft"`
+	Prerelease bool              `json:"prerelease"`
+	Assets     []releaseAssetAPI `json:"assets"`
 }
 
 type releaseAsset struct {
@@ -85,7 +95,109 @@ func compareReleaseVersions(current, latest string) (int, error) {
 	return 0, nil
 }
 
-func selectReleaseAsset(release githubRelease, goos, goarch string) (releaseAsset, error) {
+func fetchJSON(ctx context.Context, client *http.Client, address string, target any) error {
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
+	if err != nil {
+		return err
+	}
+	request.Header.Set("Accept", "application/json")
+	request.Header.Set("User-Agent", "xsh-updater/"+Version)
+	response, err := client.Do(request)
+	if err != nil {
+		return fmt.Errorf("fetch %s: %w", address, err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return fmt.Errorf("fetch %s: HTTP %d", address, response.StatusCode)
+	}
+	if err := json.NewDecoder(io.LimitReader(response.Body, maxReleaseMetadata)).Decode(target); err != nil {
+		return fmt.Errorf("decode %s: %w", address, err)
+	}
+	return nil
+}
+
+func fetchTags(ctx context.Context, client *http.Client, address string) ([]tagInfo, error) {
+	var tags []tagInfo
+	if err := fetchJSON(ctx, client, address, &tags); err != nil {
+		return nil, err
+	}
+	return tags, nil
+}
+
+func resolveLatestTag(ctx context.Context, client *http.Client) (string, error) {
+	for _, address := range []string{gitGayTagsURL, gitHubTagsURL} {
+		tags, err := fetchTags(ctx, client, address)
+		if err != nil {
+			continue
+		}
+		best := ""
+		for _, tag := range tags {
+			if _, err := compareReleaseVersions("0.0.0", tag.Name); err != nil {
+				continue // Ignore "latest" and other non-semver tags.
+			}
+			if best == "" {
+				best = tag.Name
+				continue
+			}
+			if comparison, err := compareReleaseVersions(best, tag.Name); err == nil && comparison < 0 {
+				best = tag.Name
+			}
+		}
+		if best != "" {
+			return best, nil
+		}
+	}
+	return "", errors.New("no stable release found on git.gay or GitHub")
+}
+
+func fetchReleaseByTag(ctx context.Context, client *http.Client, baseURL, tag string) (releaseInfo, error) {
+	var release releaseInfo
+	address := baseURL + "/releases/tags/" + url.PathEscape(tag)
+	if err := fetchJSON(ctx, client, address, &release); err != nil {
+		return releaseInfo{}, err
+	}
+	return release, nil
+}
+
+func parseChecksumManifest(contents string) (map[string]string, error) {
+	checksums := make(map[string]string)
+	for _, line := range strings.Split(contents, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		fields := strings.Fields(line)
+		if len(fields) != 2 || len(fields[0]) != 64 {
+			return nil, fmt.Errorf("invalid checksum line %q", line)
+		}
+		if _, err := hex.DecodeString(fields[0]); err != nil {
+			return nil, fmt.Errorf("invalid SHA-256 digest for %s: %w", fields[1], err)
+		}
+		checksums[fields[1]] = strings.ToLower(fields[0])
+	}
+	if len(checksums) == 0 {
+		return nil, errors.New("empty checksum manifest")
+	}
+	return checksums, nil
+}
+
+func validateReleaseAssetURL(rawURL, tag, name string) error {
+	address, err := url.Parse(rawURL)
+	if err != nil {
+		return err
+	}
+	allowed := map[string]string{
+		"git.gay":    "/starbyte/xsh/releases/download/" + tag + "/" + name,
+		"github.com": "/benoitpetit/xsh/releases/download/" + tag + "/" + name,
+	}
+	path, ok := allowed[address.Host]
+	if !ok || address.Scheme != "https" || address.RawQuery != "" || address.Fragment != "" || address.Path != path {
+		return fmt.Errorf("invalid release URL for %s", name)
+	}
+	return nil
+}
+
+func selectReleaseAsset(release releaseInfo, checksums map[string]string, goos, goarch string) (releaseAsset, error) {
 	if release.Draft || release.Prerelease {
 		return releaseAsset{}, errors.New("latest release is not stable")
 	}
@@ -100,13 +212,19 @@ func selectReleaseAsset(release githubRelease, goos, goarch string) (releaseAsse
 		if candidate.Name != name {
 			continue
 		}
-		address, err := url.Parse(candidate.BrowserDownloadURL)
-		if err != nil || address.Scheme != "https" || address.Host != "github.com" || address.RawQuery != "" || address.Fragment != "" || address.Path != "/benoitpetit/xsh/releases/download/"+release.TagName+"/"+name {
-			return releaseAsset{}, fmt.Errorf("invalid release URL for %s", name)
+		if err := validateReleaseAssetURL(candidate.BrowserDownloadURL, release.TagName, name); err != nil {
+			return releaseAsset{}, err
 		}
-		digest := strings.TrimPrefix(candidate.Digest, "sha256:")
-		if !strings.HasPrefix(candidate.Digest, "sha256:") || len(digest) != 64 {
-			return releaseAsset{}, fmt.Errorf("missing SHA-256 digest for %s", name)
+		digest, ok := checksums[name]
+		if !ok {
+			address, _ := url.Parse(candidate.BrowserDownloadURL)
+			if address.Host != "github.com" || !strings.HasPrefix(candidate.Digest, "sha256:") {
+				return releaseAsset{}, fmt.Errorf("missing SHA-256 digest for %s", name)
+			}
+			digest = strings.TrimPrefix(candidate.Digest, "sha256:")
+		}
+		if len(digest) != 64 {
+			return releaseAsset{}, fmt.Errorf("invalid SHA-256 digest for %s", name)
 		}
 		if _, err := hex.DecodeString(digest); err != nil {
 			return releaseAsset{}, fmt.Errorf("invalid SHA-256 digest for %s: %w", name, err)
@@ -119,6 +237,42 @@ func selectReleaseAsset(release githubRelease, goos, goarch string) (releaseAsse
 	return releaseAsset{}, fmt.Errorf("release %s has no binary for %s/%s", release.TagName, goos, goarch)
 }
 
+func fetchChecksums(ctx context.Context, client *http.Client, release releaseInfo) (map[string]string, error) {
+	for _, candidate := range release.Assets {
+		if candidate.Name != "checksums.txt" {
+			continue
+		}
+		if err := validateReleaseAssetURL(candidate.BrowserDownloadURL, release.TagName, "checksums.txt"); err != nil {
+			return nil, err
+		}
+		if candidate.Size <= 0 || candidate.Size > maxReleaseMetadata {
+			return nil, errors.New("invalid checksum manifest size")
+		}
+		request, err := http.NewRequestWithContext(ctx, http.MethodGet, candidate.BrowserDownloadURL, nil)
+		if err != nil {
+			return nil, err
+		}
+		request.Header.Set("User-Agent", "xsh-updater/"+Version)
+		response, err := client.Do(request)
+		if err != nil {
+			return nil, err
+		}
+		defer response.Body.Close()
+		if response.StatusCode != http.StatusOK {
+			return nil, fmt.Errorf("fetch checksums: HTTP %d", response.StatusCode)
+		}
+		contents, err := io.ReadAll(io.LimitReader(response.Body, candidate.Size+1))
+		if err != nil {
+			return nil, err
+		}
+		if int64(len(contents)) != candidate.Size {
+			return nil, errors.New("checksum manifest size mismatch")
+		}
+		return parseChecksumManifest(string(contents))
+	}
+	return nil, errors.New("release has no checksums.txt manifest")
+}
+
 func releaseHTTPClient() *http.Client {
 	return &http.Client{
 		Timeout: 2 * time.Minute,
@@ -129,28 +283,6 @@ func releaseHTTPClient() *http.Client {
 			return nil
 		},
 	}
-}
-
-func fetchLatestRelease(ctx context.Context, client *http.Client, address string) (githubRelease, error) {
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
-	if err != nil {
-		return githubRelease{}, err
-	}
-	request.Header.Set("Accept", "application/vnd.github+json")
-	request.Header.Set("User-Agent", "xsh-updater/"+Version)
-	response, err := client.Do(request)
-	if err != nil {
-		return githubRelease{}, fmt.Errorf("fetch latest release: %w", err)
-	}
-	defer response.Body.Close()
-	if response.StatusCode != http.StatusOK {
-		return githubRelease{}, fmt.Errorf("fetch latest release: HTTP %d", response.StatusCode)
-	}
-	var release githubRelease
-	if err := json.NewDecoder(io.LimitReader(response.Body, maxReleaseMetadata)).Decode(&release); err != nil {
-		return githubRelease{}, fmt.Errorf("decode latest release: %w", err)
-	}
-	return release, nil
 }
 
 func downloadReleaseAsset(ctx context.Context, client *http.Client, asset releaseAsset, target string) (err error) {
@@ -247,11 +379,22 @@ var updateCmd = &cobra.Command{
 			return err
 		}
 		client := releaseHTTPClient()
-		release, err := fetchLatestRelease(cmd.Context(), client, latestReleaseURL)
+		tag, err := resolveLatestTag(cmd.Context(), client)
 		if err != nil {
 			return err
 		}
-		asset, err := selectReleaseAsset(release, runtime.GOOS, runtime.GOARCH)
+		release, err := fetchReleaseByTag(cmd.Context(), client, gitGayAPIBase, tag)
+		if err != nil {
+			release, err = fetchReleaseByTag(cmd.Context(), client, gitHubAPIBase, tag)
+			if err != nil {
+				return err
+			}
+		}
+		checksums, err := fetchChecksums(cmd.Context(), client, release)
+		if err != nil {
+			return err
+		}
+		asset, err := selectReleaseAsset(release, checksums, runtime.GOOS, runtime.GOARCH)
 		if err != nil {
 			return err
 		}

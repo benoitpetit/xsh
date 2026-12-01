@@ -4,12 +4,15 @@
 # Usage: curl -fsSL https://xsh.devbyben.fr/install | bash
 #
 # For Windows, download the .exe directly from:
-# https://github.com/benoitpetit/xsh/releases/latest
+# https://git.gay/starbyte/xsh/releases/latest
 
 set -e
 
 # Configuration
-REPO="benoitpetit/xsh"
+GITGAY_API="https://git.gay/api/v1/repos/starbyte/xsh"
+GITHUB_API="https://api.github.com/repos/benoitpetit/xsh"
+GITGAY_DOWNLOAD="https://git.gay/starbyte/xsh/releases/download"
+GITHUB_DOWNLOAD="https://github.com/benoitpetit/xsh/releases/download"
 BINARY_NAME="xsh"
 INSTALL_DIR="${XSH_INSTALL_DIR:-/usr/local/bin}"
 
@@ -52,7 +55,7 @@ detect_os() {
         mingw*|msys*|cygwin*)
             print_error "Windows detected. This bash script does not support Windows."
             print_info "Please download the .exe file directly from:"
-            print_info "https://github.com/benoitpetit/xsh/releases/latest"
+            print_info "https://git.gay/starbyte/xsh/releases/latest"
             exit 1
             ;;
         *)
@@ -85,41 +88,88 @@ check_deps() {
     fi
 }
 
-# Installation from GitHub releases
-install_from_release() {
-    print_info "Fetching latest release..."
+latest_version_from() {
+    local api="$1"
+    curl -fsSL "${api}/tags?per_page=100" 2> /dev/null \
+        | grep -o '"name"[[:space:]]*:[[:space:]]*"[^"]*"' \
+        | sed -E 's/.*"([^"]+)".*/\1/' \
+        | grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+$' \
+        | sort -V \
+        | tail -1
+}
 
-    # Get latest version
-    LATEST_VERSION=$(curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest" | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
-
+fetch_latest_version() {
+    LATEST_VERSION=$(latest_version_from "$GITGAY_API" || true)
+    if [ -z "$LATEST_VERSION" ]; then
+        print_warning "git.gay unreachable, falling back to GitHub"
+        LATEST_VERSION=$(latest_version_from "$GITHUB_API" || true)
+    fi
     if [ -z "$LATEST_VERSION" ]; then
         print_error "Unable to fetch latest version"
         exit 1
     fi
-
     print_info "Version: ${LATEST_VERSION}"
+}
 
-    # Build URL - direct binary (uncompressed)
-    ASSET_NAME="${BINARY_NAME}-${PLATFORM}-${ARCH}"
-    if [ "$PLATFORM" = "windows" ]; then
-        ASSET_NAME="${ASSET_NAME}.exe"
+sha256_of() {
+    if command -v sha256sum &> /dev/null; then
+        sha256sum "$1" | awk '{print $1}'
+    elif command -v shasum &> /dev/null; then
+        # macOS ships shasum instead of GNU coreutils sha256sum.
+        shasum -a 256 "$1" | awk '{print $1}'
+    else
+        print_error "Neither sha256sum nor shasum is available"
+        exit 1
     fi
+}
 
-    DOWNLOAD_URL="https://github.com/${REPO}/releases/download/${LATEST_VERSION}/${ASSET_NAME}"
+verify_checksum() {
+    local file="$1"
+    local asset="$2"
+    local manifest="${TMP_DIR}/checksums.txt"
 
-    # Download
-    print_info "Downloading from: ${DOWNLOAD_URL}"
+    local expected actual
+    expected=$(grep -E "[[:space:]]+${asset}$" "$manifest" | awk '{print $1}' | head -1)
+    if [ -z "$expected" ]; then
+        print_error "No checksum found for ${asset}"
+        exit 1
+    fi
+    actual=$(sha256_of "$file")
+    if [ "$actual" != "$expected" ]; then
+        print_error "SHA-256 mismatch for ${asset}"
+        exit 1
+    fi
+    print_success "SHA-256 verified"
+}
+
+# Installation from the git.gay mirror of GitHub releases
+install_from_release() {
+    print_info "Fetching latest release..."
+    fetch_latest_version
+
+    ASSET_NAME="${BINARY_NAME}-${PLATFORM}-${ARCH}"
+
     TMP_DIR=$(mktemp -d)
-    curl -fsSL "${DOWNLOAD_URL}" -o "${TMP_DIR}/${BINARY_NAME}"
+    local base
+    local downloaded=0
+    for base in "$GITGAY_DOWNLOAD" "$GITHUB_DOWNLOAD"; do
+        DOWNLOAD_URL="${base}/${LATEST_VERSION}/${ASSET_NAME}"
+        print_info "Downloading from: ${DOWNLOAD_URL}"
+        if curl -fsSL "${DOWNLOAD_URL}" -o "${TMP_DIR}/${BINARY_NAME}" &&
+           curl -fsSL "${base}/${LATEST_VERSION}/checksums.txt" -o "${TMP_DIR}/checksums.txt"; then
+            downloaded=1
+            break
+        fi
+    done
 
-    if [ ! -f "${TMP_DIR}/${BINARY_NAME}" ]; then
-        print_error "Download failed"
+    if [ "$downloaded" -ne 1 ]; then
+        print_error "Download failed from git.gay and GitHub"
         exit 1
     fi
 
-    chmod +x "${TMP_DIR}/${BINARY_NAME}"
+    verify_checksum "${TMP_DIR}/${BINARY_NAME}" "${ASSET_NAME}"
 
-    # Installation
+    chmod +x "${TMP_DIR}/${BINARY_NAME}"
     if [ -w "$INSTALL_DIR" ]; then
         mv "${TMP_DIR}/${BINARY_NAME}" "${INSTALL_DIR}/${BINARY_NAME}"
     else
@@ -128,7 +178,6 @@ install_from_release() {
     fi
 
     rm -rf "$TMP_DIR"
-
     print_success "xsh installed in ${INSTALL_DIR}/${BINARY_NAME}"
 }
 
@@ -143,9 +192,8 @@ install_from_go() {
     print_info "Go version: ${GO_VERSION}"
 
     print_info "Installing via go install..."
-    go install "github.com/${REPO}@latest"
+    go install "git.gay/starbyte/xsh@latest"
 
-    # Verify binary is in PATH
     if command -v xsh &> /dev/null; then
         print_success "xsh installed"
     else
@@ -163,7 +211,7 @@ install_from_source() {
 
     print_info "Cloning repository..."
     TMP_DIR=$(mktemp -d)
-    git clone "https://github.com/${REPO}.git" "${TMP_DIR}/xsh"
+    git clone "https://git.gay/starbyte/xsh.git" "${TMP_DIR}/xsh"
 
     print_info "Building..."
     cd "${TMP_DIR}/xsh"
@@ -176,7 +224,6 @@ install_from_source() {
     fi
 
     rm -rf "$TMP_DIR"
-
     print_success "xsh compiled and installed"
 }
 
@@ -201,7 +248,7 @@ show_post_install() {
     echo "  xsh feed             # Timeline"
     echo "  xsh --help           # Help"
     echo ""
-    echo "Documentation: https://github.com/${REPO}"
+    echo "Documentation: https://git.gay/starbyte/xsh"
     echo ""
 }
 

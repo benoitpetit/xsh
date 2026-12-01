@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/benoitpetit/xsh/models"
+	"git.gay/starbyte/xsh/models"
 )
 
 func TestAuthWhoamiPayloadContainsViewerProfile(t *testing.T) {

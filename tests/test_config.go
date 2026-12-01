@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/benoitpetit/xsh/core"
-	"github.com/benoitpetit/xsh/utils"
+	"git.gay/starbyte/xsh/core"
+	"git.gay/starbyte/xsh/utils"
 )
 
 // TestDefaultConfig tests default configuration
