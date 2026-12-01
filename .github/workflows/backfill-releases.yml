@@ -1,0 +1,32 @@
+name: Backfill releases to git.gay
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Mirror every GitHub release
+        env:
+          GITGAY_TOKEN: ${{ secrets.GITGAY_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tags=$(gh release list --repo benoitpetit/xsh --limit 100 --json tagName --jq '.[].tagName')
+          for tag in $tags; do
+            dir="backfill-assets-$tag"
+            mkdir -p "$dir"
+            gh release download "$tag" --repo benoitpetit/xsh --dir "$dir" --clobber
+            bash scripts/mirror-release.sh "$tag" "$dir"
+            rm -rf "$dir"
+          done

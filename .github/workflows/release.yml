@@ -115,6 +115,9 @@ jobs:
           ls -la ./release-assets/
           test "$(find ./release-assets -type f | wc -l)" -eq 12
 
+      - name: Generate checksum manifest
+        run: bash scripts/checksums.sh ./release-assets ./release-assets/checksums.txt
+
       - name: Create Release
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
@@ -124,6 +127,13 @@ jobs:
           prerelease: false
           generate_release_notes: true
           name: "${{ github.ref_name }}"
+
+      - name: Mirror release to git.gay
+        env:
+          GITGAY_TOKEN: ${{ secrets.GITGAY_TOKEN }}
+        run: |
+          test "$(find ./release-assets -type f | wc -l)" -eq 13
+          bash scripts/mirror-release.sh "${{ github.ref_name }}" ./release-assets
 
       - name: Summary
         run: |
