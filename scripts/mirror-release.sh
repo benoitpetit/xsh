@@ -11,7 +11,6 @@ token="${GITGAY_TOKEN:?GITGAY_TOKEN is required}"
 token="${token#$'\''}"; token="${token%$'\''}"
 token="${token#\"}"; token="${token%\"}"
 token="$(printf '%s' "$token" | tr -d '[:space:]')"
-echo "git.gay token length: ${#token}"
 
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 source "$script_dir/checksums.sh"

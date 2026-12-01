@@ -26,6 +26,4 @@ jobs:
       - name: Mirror to git.gay
         env:
           GITGAY_TOKEN: ${{ secrets.GITGAY_TOKEN }}
-        run: |
-          echo "token length: ${#GITGAY_TOKEN}"
-          bash -x scripts/mirror-release.sh "${{ inputs.tag }}" ./release-assets
+        run: bash scripts/mirror-release.sh "${{ inputs.tag }}" ./release-assets

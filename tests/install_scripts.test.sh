@@ -68,4 +68,25 @@ if XSH_INSTALL_DIR="$bad_dir" bash scripts/install.sh > "$work/run2.out" 2>&1; t
 fi
 if [ -e "$bad_dir/xsh" ]; then echo "FAIL: tampered binary installed" >&2; exit 1; fi
 
-echo "PASS: installer uses git.gay and rejects tampered assets"
+# macOS path: no GNU sha256sum, only shasum -a 256.
+export EXPECTED_SUM="$sum"
+macos_bin="$work/macos-bin"
+mkdir -p "$macos_bin"
+for cmd in uname tr grep sed sort tail mktemp chmod mv rm awk head cat dirname basename; do
+    ln -sf "$(command -v "$cmd")" "$macos_bin/$cmd"
+done
+cat > "$macos_bin/shasum" <<'SHASUM'
+#!/bin/bash
+file="${@: -1}"
+printf '%s  %s\n' "$(/usr/bin/sha256sum "$file" | awk '{print $1}')" "$file"
+SHASUM
+chmod +x "$macos_bin/shasum"
+
+macos_dir="$work/macos-install"
+mkdir -p "$macos_dir"
+PATH="$macos_bin:$work" XSH_INSTALL_DIR="$macos_dir" /bin/bash scripts/install.sh > "$work/macos.out" 2>&1 || {
+    echo "FAIL: macOS shasum fallback failed" >&2; cat "$work/macos.out" >&2; exit 1
+}
+[ "$(cat "$macos_dir/xsh")" = "fake-binary" ] || { echo "FAIL: macOS install wrong binary" >&2; exit 1; }
+
+echo "PASS: installer uses git.gay, rejects tampered assets, works without GNU coreutils"

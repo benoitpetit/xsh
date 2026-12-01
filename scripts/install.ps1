@@ -11,6 +11,7 @@ $ErrorActionPreference = "Stop"
 $GitGayApi = "https://git.gay/api/v1/repos/starbyte/xsh"
 $GitHubApi = "https://api.github.com/repos/benoitpetit/xsh"
 $GitGayDownload = "https://git.gay/starbyte/xsh/releases/download"
+$GitHubDownload = "https://github.com/benoitpetit/xsh/releases/download"
 $BinaryName = "xsh.exe"
 $InstallDir = "$env:LOCALAPPDATA\xsh"
 
@@ -38,11 +39,11 @@ function Detect-Platform {
 
 # Dependency check
 function Check-Dependencies {
+    # The fallback source is tried later; a git.gay outage must not abort here.
     try {
         $null = Invoke-WebRequest -Uri "https://git.gay" -Method HEAD -TimeoutSec 5
     } catch {
-        Write-Error "Unable to connect to the internet"
-        exit 1
+        Write-Warning "git.gay is not reachable yet; the GitHub fallback will be tried"
     }
 }
 
@@ -53,7 +54,10 @@ function Get-LatestVersionFrom {
         $tags = Invoke-RestMethod -Uri "$Api/tags?per_page=100" -TimeoutSec 10
         $versionPattern = '^v?(\d+)\.(\d+)\.(\d+)$'
         $versions = $tags | Where-Object { $_.name -match $versionPattern } |
-            ForEach-Object { [pscustomobject]@{ Name = $_.name; Parts = @($Matches[1], $Matches[2], $Matches[3] | ForEach-Object { [int]$_ }) } } |
+            ForEach-Object {
+                $parts = @($Matches[1], $Matches[2], $Matches[3] | ForEach-Object { [int]$_ })
+                [pscustomobject]@{ Name = $_.name; Parts = $parts; Major = $parts[0]; Minor = $parts[1]; Patch = $parts[2] }
+            } |
             Sort-Object -Property @{ Expression = { $_.Parts[0] } }, @{ Expression = { $_.Parts[1] } }, @{ Expression = { $_.Parts[2] } } -Descending
         if ($versions.Count -gt 0) { return $versions[0].Name }
     } catch {
@@ -81,12 +85,10 @@ function Get-LatestVersion {
 }
 
 function Test-AssetChecksum {
-    param($File, $Asset)
+    param($File, $Asset, $Manifest)
 
-    $manifest = Join-Path $env:TEMP "xsh-checksums-$([guid]::NewGuid().ToString('N')).txt"
     try {
-        Invoke-WebRequest -Uri "$GitGayDownload/$script:Version/checksums.txt" -OutFile $manifest -TimeoutSec 60
-        $line = Get-Content $manifest | Where-Object { $_ -match "\s$([regex]::Escape($Asset))$" } | Select-Object -First 1
+        $line = Get-Content $Manifest | Where-Object { $_ -match "\s$([regex]::Escape($Asset))$" } | Select-Object -First 1
         if (-not $line) {
             Write-Error "No checksum found for $Asset"
             return $false
@@ -99,34 +101,45 @@ function Test-AssetChecksum {
         }
         Write-Success "SHA-256 verified"
         return $true
-    } finally {
-        Remove-Item -Path $manifest -ErrorAction SilentlyContinue
     }
 }
 
 # Installation
 function Install-xsh {
     $assetName = "xsh-windows-$script:Arch.exe"
-    $downloadUrl = "$GitGayDownload/$script:Version/$assetName"
-
-    Write-Info "Downloading from: $downloadUrl"
 
     if (!(Test-Path $InstallDir)) {
         New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
     }
 
     $tempFile = "$env:TEMP\$BinaryName"
+    $manifest = Join-Path $env:TEMP "xsh-checksums-$([guid]::NewGuid().ToString('N')).txt"
+    $downloaded = $false
 
     try {
-        Invoke-WebRequest -Uri $downloadUrl -OutFile $tempFile -TimeoutSec 60
-    } catch {
-        Write-Error "Download failed: $_"
-        exit 1
-    }
+        foreach ($base in @($GitGayDownload, $GitHubDownload)) {
+            $downloadUrl = "$base/$script:Version/$assetName"
+            Write-Info "Downloading from: $downloadUrl"
+            try {
+                Invoke-WebRequest -Uri $downloadUrl -OutFile $tempFile -TimeoutSec 60
+                Invoke-WebRequest -Uri "$base/$script:Version/checksums.txt" -OutFile $manifest -TimeoutSec 60
+                $downloaded = $true
+                break
+            } catch {
+                Write-Warning "Source unavailable, trying the next one: $_"
+            }
+        }
+        if (-not $downloaded) {
+            Write-Error "Download failed from git.gay and GitHub"
+            exit 1
+        }
 
-    if (-not (Test-AssetChecksum -File $tempFile -Asset $assetName)) {
-        Remove-Item -Path $tempFile -ErrorAction SilentlyContinue
-        exit 1
+        if (-not (Test-AssetChecksum -File $tempFile -Asset $assetName -Manifest $manifest)) {
+            Remove-Item -Path $tempFile -ErrorAction SilentlyContinue
+            exit 1
+        }
+    } finally {
+        Remove-Item -Path $manifest -ErrorAction SilentlyContinue
     }
 
     # Move to installation directory

@@ -12,6 +12,7 @@ set -e
 GITGAY_API="https://git.gay/api/v1/repos/starbyte/xsh"
 GITHUB_API="https://api.github.com/repos/benoitpetit/xsh"
 GITGAY_DOWNLOAD="https://git.gay/starbyte/xsh/releases/download"
+GITHUB_DOWNLOAD="https://github.com/benoitpetit/xsh/releases/download"
 BINARY_NAME="xsh"
 INSTALL_DIR="${XSH_INSTALL_DIR:-/usr/local/bin}"
 
@@ -110,15 +111,22 @@ fetch_latest_version() {
     print_info "Version: ${LATEST_VERSION}"
 }
 
+sha256_of() {
+    if command -v sha256sum &> /dev/null; then
+        sha256sum "$1" | awk '{print $1}'
+    elif command -v shasum &> /dev/null; then
+        # macOS ships shasum instead of GNU coreutils sha256sum.
+        shasum -a 256 "$1" | awk '{print $1}'
+    else
+        print_error "Neither sha256sum nor shasum is available"
+        exit 1
+    fi
+}
+
 verify_checksum() {
     local file="$1"
     local asset="$2"
     local manifest="${TMP_DIR}/checksums.txt"
-
-    if ! curl -fsSL "${GITGAY_DOWNLOAD}/${LATEST_VERSION}/checksums.txt" -o "$manifest"; then
-        print_error "Unable to download checksums.txt"
-        exit 1
-    fi
 
     local expected actual
     expected=$(grep -E "[[:space:]]+${asset}$" "$manifest" | awk '{print $1}' | head -1)
@@ -126,7 +134,7 @@ verify_checksum() {
         print_error "No checksum found for ${asset}"
         exit 1
     fi
-    actual=$(sha256sum "$file" | awk '{print $1}')
+    actual=$(sha256_of "$file")
     if [ "$actual" != "$expected" ]; then
         print_error "SHA-256 mismatch for ${asset}"
         exit 1
@@ -141,13 +149,21 @@ install_from_release() {
 
     ASSET_NAME="${BINARY_NAME}-${PLATFORM}-${ARCH}"
 
-    DOWNLOAD_URL="${GITGAY_DOWNLOAD}/${LATEST_VERSION}/${ASSET_NAME}"
-    print_info "Downloading from: ${DOWNLOAD_URL}"
     TMP_DIR=$(mktemp -d)
-    curl -fsSL "${DOWNLOAD_URL}" -o "${TMP_DIR}/${BINARY_NAME}"
+    local base
+    local downloaded=0
+    for base in "$GITGAY_DOWNLOAD" "$GITHUB_DOWNLOAD"; do
+        DOWNLOAD_URL="${base}/${LATEST_VERSION}/${ASSET_NAME}"
+        print_info "Downloading from: ${DOWNLOAD_URL}"
+        if curl -fsSL "${DOWNLOAD_URL}" -o "${TMP_DIR}/${BINARY_NAME}" &&
+           curl -fsSL "${base}/${LATEST_VERSION}/checksums.txt" -o "${TMP_DIR}/checksums.txt"; then
+            downloaded=1
+            break
+        fi
+    done
 
-    if [ ! -f "${TMP_DIR}/${BINARY_NAME}" ]; then
-        print_error "Download failed"
+    if [ "$downloaded" -ne 1 ]; then
+        print_error "Download failed from git.gay and GitHub"
         exit 1
     fi
 

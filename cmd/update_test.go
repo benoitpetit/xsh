@@ -90,7 +90,7 @@ func TestValidateReleaseAssetURL(t *testing.T) {
 		want bool
 	}{
 		{"gitgay", "https://git.gay/starbyte/xsh/releases/download/v0.2.1/xsh-linux-amd64", true},
-		{"github-legacy", "https://git.gay/starbyte/xsh/releases/download/v0.2.1/xsh-linux-amd64", true},
+		{"github-legacy", "https://github.com/benoitpetit/xsh/releases/download/v0.2.1/xsh-linux-amd64", true},
 		{"untrusted-host", "https://example.org/xsh-linux-amd64", false},
 		{"wrong-tag", "https://git.gay/starbyte/xsh/releases/download/v0.2.0/xsh-linux-amd64", false},
 		{"query", "https://git.gay/starbyte/xsh/releases/download/v0.2.1/xsh-linux-amd64?x=1", false},

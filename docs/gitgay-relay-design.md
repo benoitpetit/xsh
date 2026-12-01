@@ -130,10 +130,10 @@ Conserver `xsh.devbyben.fr` comme URL canonique.
 Ajouter une branche `pages` au dépôt `benoitpetit/xsh_website`, générée automatiquement par CI, contenant le même source SvelteKit compilé avec un second `svelte.config.js` utilisant `adapter-static` et le prerender activé pour toutes les routes (les trois endpoints serveur sont figés au build : `/install` devient un fichier statique, `sitemap.xml` et la version sont générés à la compilation). Le détail de la configuration relève du builder ; l'exigence est que le contenu visible soit identique au site Cloudflare à la date du build.
 
 - mêmes commandes d'installation, mêmes liens de téléchargement git.gay ;
-- un fichier statique `install` (script shell brut) et `install.ps1` à la racine, pour que `curl -fsSL https://starbyte.pages.gay/xsh/install | bash` fonctionne sans Cloudflare ;
+- un fichier statique `install` (script shell brut) et `install.ps1` à la racine, pour que `curl -fsSL https://starbyte.pages.gay/xsh_website/install | bash` fonctionne sans Cloudflare ;
 - pas de endpoint serveur : pages.gay est statique, donc la version affichée y est figée au moment du build (acceptable pour un relais).
 
-Le miroir Forgejo `starbyte/xsh_website` réplique cette branche comme les autres ; l'URL du relais est `https://starbyte.pages.gay/xsh`. Créer la branche `pages` dans le dépôt GitHub source évite qu'un `git push --mirror` du miroir l'écrase.
+Le miroir Forgejo `starbyte/xsh_website` réplique cette branche comme les autres ; l'URL du relais est `https://starbyte.pages.gay/xsh_website`. Créer la branche `pages` dans le dépôt GitHub source évite qu'un `git push --mirror` du miroir l'écrase.
 
 ### 5.8 Sécurité
 
@@ -156,7 +156,7 @@ git.gay indique explicitement que l'utilisateur est responsable de ses sauvegard
 | Distribution | git.gay pour code, binaires, checksums et site | Aucune commande exposée ne dépend de GitHub le jour J |
 | Synchronisation | Miroir entrant Forgejo + déclenchement API depuis GitHub Actions | Exactitude Git native, immédiateté, un seul chemin d'écriture |
 | Module Go | `git.gay/starbyte/xsh` | `go-import` vérifié ; indépendant du site Cloudflare |
-| Relais site | Branche `pages` du dépôt `xsh_website` → `starbyte.pages.gay/xsh` | Une seule source, survivrait au site principal |
+| Relais site | Branche `pages` du dépôt `xsh_website` → `starbyte.pages.gay/xsh_website` | Une seule source, survivrait au site principal |
 | Intégrité | SHA-256 sur HTTPS, sans signature GPG | Tu n'as pas de clé GPG dédiée |
 | Accès git.gay | Token API dans GitHub Secrets ; **tous** les push SSH avec `id_ed25519_neutre`, jamais la clé GitHub | Automatisation sans exposer la clé personnelle liée à ton email |
 | Backfill | Toutes les releases historiques, avec checksums calculés | « Miroir exact, vraiment tout » ; versions épinglées conservées |
@@ -181,5 +181,5 @@ git.gay indique explicitement que l'utilisateur est responsable de ses sauvegard
 4. Installation via `curl -fsSL https://xsh.devbyben.fr/install | bash` avec `github.com` bloqué (DNS/hôtes) : succès.
 5. Installation PowerShell équivalente avec `github.com` bloqué : succès.
 6. `xsh update --check` et `xsh update` avec `github.com` bloqué : succès, checksum vérifié.
-7. `https://starbyte.pages.gay/xsh` s'affiche et `curl .../xsh/install | bash` fonctionne.
+7. `https://starbyte.pages.gay/xsh_website` s'affiche et `curl .../xsh/install | bash` fonctionne.
 8. Contrôle négatif : un binaire modifié doit être refusé par le checksum.

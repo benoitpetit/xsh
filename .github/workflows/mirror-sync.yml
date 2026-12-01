@@ -14,7 +14,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Trigger Forgejo pull mirror
+        env:
+          GITGAY_TOKEN: ${{ secrets.GITGAY_TOKEN }}
         run: |
+          set -euo pipefail
+          token="$(printf '%s' "$GITGAY_TOKEN" | tr -d '"' | tr -d "'" | tr -d '[:space:]')"
           curl -fsS -X POST \
-            -H "Authorization: token ${{ secrets.GITGAY_TOKEN }}" \
+            -H "Authorization: token $token" \
             "https://git.gay/api/v1/repos/starbyte/xsh/mirror-sync"
