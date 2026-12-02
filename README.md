@@ -1,8 +1,20 @@
-# xsh — Twitter/X CLI
+# xsh Twitter/X CLI
 
-[![Go Version](https://img.shields.io/badge/go-1.24+-00ADD8?style=flat-square&logo=go)](https://golang.org/)
-[![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
-[![MCP](https://img.shields.io/badge/MCP-Compatible-green?style=flat-square)](https://modelcontextprotocol.io/)
+<p align="left">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="https://tuile-svg.devbyben.workers.dev/svg?c=eyJsYWJlbCI6IkdvIiwiaWNvbiI6ImdvIiwiY3VzdG9tSWNvbiI6IiIsInN0eWxlIjoiY2hpcCIsInRoZW1lIjoiZGFyayIsImZvbnQiOiJzYW5zIiwiYWNjZW50IjoiIzAwYWRkOCIsImFjY2VudDIiOiIiLCJhbmltYXRpb24iOiJwdWxzZSIsInNwZWVkIjoxLCJoZWlnaHQiOjM0LCJtZXNzYWdlIjoiMS4yNCsiLCJtZXNzYWdlQ29sb3IiOiIifQ&amp;theme=light">
+    <img src="https://tuile-svg.devbyben.workers.dev/svg?c=eyJsYWJlbCI6IkdvIiwiaWNvbiI6ImdvIiwiY3VzdG9tSWNvbiI6IiIsInN0eWxlIjoiY2hpcCIsInRoZW1lIjoiZGFyayIsImZvbnQiOiJzYW5zIiwiYWNjZW50IjoiIzAwYWRkOCIsImFjY2VudDIiOiIiLCJhbmltYXRpb24iOiJwdWxzZSIsInNwZWVkIjoxLCJoZWlnaHQiOjM0LCJtZXNzYWdlIjoiMS4yNCsiLCJtZXNzYWdlQ29sb3IiOiIifQ&amp;theme=dark" alt="Go">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="https://tuile-svg.devbyben.workers.dev/svg?c=eyJsYWJlbCI6Ik1JVCIsImljb24iOiJib29rIiwiY3VzdG9tSWNvbiI6IiIsInN0eWxlIjoiY2hpcCIsInRoZW1lIjoiZGFyayIsImZvbnQiOiJzYW5zIiwiYWNjZW50IjoiI2MyNjYzZiIsImFjY2VudDIiOiIiLCJhbmltYXRpb24iOiJicmVhdGgiLCJzcGVlZCI6MSwiaGVpZ2h0IjozNCwibWVzc2FnZSI6IiIsIm1lc3NhZ2VDb2xvciI6IiJ9&amp;theme=light">
+    <img src="https://tuile-svg.devbyben.workers.dev/svg?c=eyJsYWJlbCI6Ik1JVCIsImljb24iOiJib29rIiwiY3VzdG9tSWNvbiI6IiIsInN0eWxlIjoiY2hpcCIsInRoZW1lIjoiZGFyayIsImZvbnQiOiJzYW5zIiwiYWNjZW50IjoiI2MyNjYzZiIsImFjY2VudDIiOiIiLCJhbmltYXRpb24iOiJicmVhdGgiLCJzcGVlZCI6MSwiaGVpZ2h0IjozNCwibWVzc2FnZSI6IiIsIm1lc3NhZ2VDb2xvciI6IiJ9&amp;theme=dark" alt="MIT">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="https://tuile-svg.devbyben.workers.dev/svg?c=eyJsYWJlbCI6Ik1DUCIsImljb24iOiJjdWJlIiwiY3VzdG9tSWNvbiI6IiIsInN0eWxlIjoib3V0bGluZSIsInRoZW1lIjoiZGFyayIsImZvbnQiOiJzYW5zIiwiYWNjZW50IjoiIzRmNDZlNSIsImFjY2VudDIiOiIiLCJhbmltYXRpb24iOiJ0cmFjZSIsInNwZWVkIjoxLCJoZWlnaHQiOjM0LCJtZXNzYWdlIjoiIiwibWVzc2FnZUNvbG9yIjoiIn0&amp;theme=light">
+    <img src="https://tuile-svg.devbyben.workers.dev/svg?c=eyJsYWJlbCI6Ik1DUCIsImljb24iOiJjdWJlIiwiY3VzdG9tSWNvbiI6IiIsInN0eWxlIjoib3V0bGluZSIsInRoZW1lIjoiZGFyayIsImZvbnQiOiJzYW5zIiwiYWNjZW50IjoiIzRmNDZlNSIsImFjY2VudDIiOiIiLCJhbmltYXRpb24iOiJ0cmFjZSIsInNwZWVkIjoxLCJoZWlnaHQiOjM0LCJtZXNzYWdlIjoiIiwibWVzc2FnZUNvbG9yIjoiIn0&amp;theme=dark" alt="MCP">
+  </picture>
+</p>
+
 
 A command-line interface for Twitter/X, written in Go. xsh uses cookies from
 your browser session, so you do not need an API key.
