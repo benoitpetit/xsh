@@ -13,8 +13,11 @@
     <source media="(prefers-color-scheme: light)" srcset="https://tuile-svg.devbyben.workers.dev/svg?c=eyJsYWJlbCI6Ik1DUCIsImljb24iOiJjdWJlIiwiY3VzdG9tSWNvbiI6IiIsInN0eWxlIjoib3V0bGluZSIsInRoZW1lIjoiZGFyayIsImZvbnQiOiJzYW5zIiwiYWNjZW50IjoiIzRmNDZlNSIsImFjY2VudDIiOiIiLCJhbmltYXRpb24iOiJ0cmFjZSIsInNwZWVkIjoxLCJoZWlnaHQiOjM0LCJtZXNzYWdlIjoiIiwibWVzc2FnZUNvbG9yIjoiIn0&amp;theme=light">
     <img src="https://tuile-svg.devbyben.workers.dev/svg?c=eyJsYWJlbCI6Ik1DUCIsImljb24iOiJjdWJlIiwiY3VzdG9tSWNvbiI6IiIsInN0eWxlIjoib3V0bGluZSIsInRoZW1lIjoiZGFyayIsImZvbnQiOiJzYW5zIiwiYWNjZW50IjoiIzRmNDZlNSIsImFjY2VudDIiOiIiLCJhbmltYXRpb24iOiJ0cmFjZSIsInNwZWVkIjoxLCJoZWlnaHQiOjM0LCJtZXNzYWdlIjoiIiwibWVzc2FnZUNvbG9yIjoiIn0&amp;theme=dark" alt="MCP">
   </picture>
+<picture>
+    <source media="(prefers-color-scheme: light)" srcset="https://tuile-svg.devbyben.workers.dev/svg?c=eyJsYWJlbCI6IjEwMCUgZnJlZSIsImljb24iOiJoZWFydCIsImN1c3RvbUljb24iOiIiLCJzdHlsZSI6ImNoaXAiLCJ0aGVtZSI6ImRhcmsiLCJmb250Ijoic2FucyIsImFjY2VudCI6IiMxNGI4YTYiLCJhY2NlbnQyIjoiIiwiYW5pbWF0aW9uIjoid29iYmxlIiwic3BlZWQiOjIuOCwiaGVpZ2h0IjozNCwibWVzc2FnZSI6IiIsIm1lc3NhZ2VDb2xvciI6IiJ9&amp;theme=light">
+    <img src="https://tuile-svg.devbyben.workers.dev/svg?c=eyJsYWJlbCI6IjEwMCUgZnJlZSIsImljb24iOiJoZWFydCIsImN1c3RvbUljb24iOiIiLCJzdHlsZSI6ImNoaXAiLCJ0aGVtZSI6ImRhcmsiLCJmb250Ijoic2FucyIsImFjY2VudCI6IiMxNGI4YTYiLCJhY2NlbnQyIjoiIiwiYW5pbWF0aW9uIjoid29iYmxlIiwic3BlZWQiOjIuOCwiaGVpZ2h0IjozNCwibWVzc2FnZSI6IiIsIm1lc3NhZ2VDb2xvciI6IiJ9&amp;theme=dark" alt="100% free">
+  </picture>
 </p>
-
 
 A command-line interface for Twitter/X, written in Go. xsh uses cookies from
 your browser session, so you do not need an API key.
