@@ -58,9 +58,9 @@ func TestResolveLatestTagFiltersLegacyTag(t *testing.T) {
 	gitGayTagsURL, gitHubTagsURL = server.URL, "http://127.0.0.1:1/unused"
 	t.Cleanup(func() { gitGayTagsURL, gitHubTagsURL = oldGay, oldHub })
 
-	tag, err := resolveLatestTag(context.Background(), server.Client())
-	if err != nil || tag != "v0.2.0" {
-		t.Fatalf("resolveLatestTag() = %q, %v; want v0.2.0", tag, err)
+	tag, source, err := resolveLatestTag(context.Background(), server.Client())
+	if err != nil || tag != "v0.2.0" || source != "git.gay" {
+		t.Fatalf("resolveLatestTag() = %q, %q, %v; want v0.2.0 from git.gay", tag, source, err)
 	}
 }
 
@@ -77,9 +77,9 @@ func TestResolveLatestTagFallsBackToGitHub(t *testing.T) {
 	gitGayTagsURL, gitHubTagsURL = gay.URL, hub.URL
 	t.Cleanup(func() { gitGayTagsURL, gitHubTagsURL = oldGay, oldHub })
 
-	tag, err := resolveLatestTag(context.Background(), gay.Client())
-	if err != nil || tag != "v0.3.0" {
-		t.Fatalf("resolveLatestTag() = %q, %v; want v0.3.0", tag, err)
+	tag, source, err := resolveLatestTag(context.Background(), gay.Client())
+	if err != nil || tag != "v0.3.0" || source != "github.com" {
+		t.Fatalf("resolveLatestTag() = %q, %q, %v; want v0.3.0 from github.com fallback", tag, source, err)
 	}
 }
 

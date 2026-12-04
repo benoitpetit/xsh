@@ -124,9 +124,17 @@ func fetchTags(ctx context.Context, client *http.Client, address string) ([]tagI
 	return tags, nil
 }
 
-func resolveLatestTag(ctx context.Context, client *http.Client) (string, error) {
-	for _, address := range []string{gitGayTagsURL, gitHubTagsURL} {
-		tags, err := fetchTags(ctx, client, address)
+// resolveLatestTag returns the highest stable semver tag and the host that
+// answered: git.gay first, GitHub as fallback.
+func resolveLatestTag(ctx context.Context, client *http.Client) (string, string, error) {
+	endpoints := []struct {
+		url, source string
+	}{
+		{gitGayTagsURL, "git.gay"},
+		{gitHubTagsURL, "github.com"},
+	}
+	for _, endpoint := range endpoints {
+		tags, err := fetchTags(ctx, client, endpoint.url)
 		if err != nil {
 			continue
 		}
@@ -144,10 +152,10 @@ func resolveLatestTag(ctx context.Context, client *http.Client) (string, error) 
 			}
 		}
 		if best != "" {
-			return best, nil
+			return best, endpoint.source, nil
 		}
 	}
-	return "", errors.New("no stable release found on git.gay or GitHub")
+	return "", "", errors.New("no stable release found on git.gay or GitHub")
 }
 
 func fetchReleaseByTag(ctx context.Context, client *http.Client, baseURL, tag string) (releaseInfo, error) {
@@ -379,12 +387,13 @@ var updateCmd = &cobra.Command{
 			return err
 		}
 		client := releaseHTTPClient()
-		tag, err := resolveLatestTag(cmd.Context(), client)
+		tag, source, err := resolveLatestTag(cmd.Context(), client)
 		if err != nil {
 			return err
 		}
 		release, err := fetchReleaseByTag(cmd.Context(), client, gitGayAPIBase, tag)
 		if err != nil {
+			source = "github.com"
 			release, err = fetchReleaseByTag(cmd.Context(), client, gitHubAPIBase, tag)
 			if err != nil {
 				return err
@@ -420,8 +429,8 @@ var updateCmd = &cobra.Command{
 			}
 			status = "updated"
 		}
-		return output(map[string]string{"status": status, "current_version": Version, "latest_version": release.TagName, "asset": name}, func() {
-			_, _ = fmt.Fprintf(runtimeOutput(), "xsh %s: %s → %s (%s)\n", status, Version, release.TagName, name)
+		return output(map[string]string{"status": status, "current_version": Version, "latest_version": release.TagName, "asset": name, "source": source}, func() {
+			_, _ = fmt.Fprintf(runtimeOutput(), "xsh %s: %s → %s (%s, via %s)\n", status, Version, release.TagName, name, source)
 		})
 	},
 }

@@ -174,6 +174,7 @@ Before calling one, state the intended side effect and target. For ambiguous req
 ```bash
 xsh status --json
 xsh status --check --json
+xsh version --check --json
 xsh doctor --json
 xsh endpoints status --json
 xsh endpoints list --json
