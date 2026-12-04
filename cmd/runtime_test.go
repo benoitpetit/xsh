@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"git.gay/starbyte/xsh/core"
+	"github.com/benoitpetit/xsh/core"
 )
 
 func TestEncodeJSONRedactsShortCredentials(t *testing.T) {

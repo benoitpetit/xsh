@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"git.gay/starbyte/xsh/internal/testutil"
+	"github.com/benoitpetit/xsh/internal/testutil"
 )
 
 func TestGraphQLRequestRetryFlowOn404(t *testing.T) {

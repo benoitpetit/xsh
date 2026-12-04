@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"runtime"
 
-	"git.gay/starbyte/xsh/core"
+	"github.com/benoitpetit/xsh/core"
 	_ "modernc.org/sqlite"
 )
 

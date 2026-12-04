@@ -2,7 +2,7 @@
 package core
 
 import (
-	"git.gay/starbyte/xsh/models"
+	"github.com/benoitpetit/xsh/models"
 )
 
 // SearchJobs searches for job listings on Twitter/X

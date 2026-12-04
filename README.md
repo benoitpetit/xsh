@@ -81,7 +81,7 @@ your browser session, so you do not need an API key.
 Requires [Go 1.24+](https://go.dev/doc/install):
 
 ```bash
-go install git.gay/starbyte/xsh@latest
+go install github.com/benoitpetit/xsh@latest
 ```
 
 ### Using Install Script
@@ -98,11 +98,11 @@ iwr -useb https://xsh.devbyben.fr/install | iex
 
 ### Pre-built Binaries
 
-Download from [Releases](https://git.gay/starbyte/xsh/releases):
+Download from [Releases](https://github.com/benoitpetit/xsh/releases):
 
 ```bash
 # Linux (amd64)
-curl -L https://git.gay/starbyte/xsh/releases/latest/download/xsh-linux-amd64 -o xsh && \
+curl -L https://github.com/benoitpetit/xsh/releases/latest/download/xsh-linux-amd64 -o xsh && \
 chmod +x xsh && \
 sudo mv xsh /usr/local/bin/
 ```
@@ -122,7 +122,7 @@ separate command that refreshes X GraphQL endpoint IDs.
 ### From Source
 
 ```bash
-git clone https://git.gay/starbyte/xsh
+git clone https://github.com/benoitpetit/xsh
 cd xsh
 go build -o xsh .
 sudo mv xsh /usr/local/bin/
@@ -834,7 +834,7 @@ xsh version
 
 ```bash
 # Clone
-git clone https://git.gay/starbyte/xsh
+git clone https://github.com/benoitpetit/xsh
 cd xsh
 
 # Build
@@ -888,14 +888,14 @@ they do not — see https://xsh.devbyben.fr/privacy.
 
 ## Relay and failover
 
-The source of truth stays on GitHub, but everything users download comes from the automatic [git.gay](https://git.gay/starbyte/xsh) relay:
+GitHub is the source of truth and the primary distribution; the automatic [git.gay](https://git.gay/starbyte/xsh) relay is the fallback:
 
 - Git mirror: `https://git.gay/starbyte/xsh` (all branches and tags, updated on every push).
-- Releases: binaries, archives and `checksums.txt` on `https://git.gay/starbyte/xsh/releases`.
-- Go module: `go install git.gay/starbyte/xsh@latest`. If the public Go proxy cannot reach git.gay, use `GOPROXY=direct` (or `GONOPROXY=git.gay`).
+- Releases: binaries, archives and `checksums.txt` mirrored on `https://git.gay/starbyte/xsh/releases`.
 - Website relay: `https://starbyte.pages.gay/xsh_website/`, including a raw `install` script at its root.
+- Go module: `go install github.com/benoitpetit/xsh@latest`.
 
-Installers and `xsh update` try git.gay first and fall back to GitHub only when git.gay fails. SHA-256 of every downloaded binary is checked against `checksums.txt` before installation. If GitHub disappears, no command above changes.
+Installers and `xsh update` try GitHub first and fall back to git.gay when GitHub fails. SHA-256 of every downloaded binary is checked against `checksums.txt` before installation. If git.gay disappears, no command above changes; if GitHub disappears, the git.gay mirror keeps serving the code and binaries it has already synced.
 
 git.gay states that you are responsible for your own backups; the relay protects against GitHub being closed, not against the relay itself becoming unavailable.
 

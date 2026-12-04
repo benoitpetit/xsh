@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"git.gay/starbyte/xsh/models"
+	"github.com/benoitpetit/xsh/models"
 )
 
 // FilterConfig holds configuration for tweet filtering and scoring

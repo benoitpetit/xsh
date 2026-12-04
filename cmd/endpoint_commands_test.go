@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"git.gay/starbyte/xsh/models"
+	"github.com/benoitpetit/xsh/models"
 )
 
 func TestSelectUserBatchInput(t *testing.T) {

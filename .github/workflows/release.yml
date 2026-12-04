@@ -61,7 +61,7 @@ jobs:
           GO111MODULE: on
         run: |
           output="xsh-${{ matrix.suffix }}"
-          go build -trimpath -buildvcs=false -ldflags="-s -w -X git.gay/starbyte/xsh/cmd.Version=${{ github.ref_name }} -X git.gay/starbyte/xsh/cmd.Commit=${{ github.sha }}" -o "$output" .
+          go build -trimpath -buildvcs=false -ldflags="-s -w -X github.com/benoitpetit/xsh/cmd.Version=${{ github.ref_name }} -X github.com/benoitpetit/xsh/cmd.Commit=${{ github.sha }}" -o "$output" .
 
           # Also create compressed archive as alternative
           if [[ "${{ matrix.goos }}" == "windows" ]]; then

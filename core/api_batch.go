@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	"git.gay/starbyte/xsh/models"
+	"github.com/benoitpetit/xsh/models"
 )
 
 // GetTweetsByIDs fetches multiple tweets by their IDs in a single request

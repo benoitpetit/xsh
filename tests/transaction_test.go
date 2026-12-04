@@ -4,7 +4,7 @@ package tests
 import (
 	"testing"
 
-	"git.gay/starbyte/xsh/core"
+	"github.com/benoitpetit/xsh/core"
 )
 
 func TestGetTransactionGenerator(t *testing.T) {

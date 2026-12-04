@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	"git.gay/starbyte/xsh/core"
+	"github.com/benoitpetit/xsh/core"
 )
 
 func init() {

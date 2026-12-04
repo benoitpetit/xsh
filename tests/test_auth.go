@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"git.gay/starbyte/xsh/core"
+	"github.com/benoitpetit/xsh/core"
 )
 
 // TestAuthCredentials tests credential validation

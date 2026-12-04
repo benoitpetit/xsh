@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"git.gay/starbyte/xsh/core"
+	"github.com/benoitpetit/xsh/core"
 )
 
 func FuzzJSONRedaction(f *testing.F) {

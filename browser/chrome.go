@@ -13,7 +13,7 @@ import (
 	"runtime"
 	"strings"
 
-	"git.gay/starbyte/xsh/core"
+	"github.com/benoitpetit/xsh/core"
 	"golang.org/x/crypto/pbkdf2"
 	_ "modernc.org/sqlite"
 )

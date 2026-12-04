@@ -39,11 +39,11 @@ function Detect-Platform {
 
 # Dependency check
 function Check-Dependencies {
-    # The fallback source is tried later; a git.gay outage must not abort here.
+    # The fallback source is tried later; a GitHub outage must not abort here.
     try {
-        $null = Invoke-WebRequest -Uri "https://git.gay" -Method HEAD -TimeoutSec 5
+        $null = Invoke-WebRequest -Uri "https://github.com" -Method HEAD -TimeoutSec 5
     } catch {
-        Write-Warning "git.gay is not reachable yet; the GitHub fallback will be tried"
+        Write-Warning "GitHub is not reachable yet; the git.gay fallback will be tried"
     }
 }
 
@@ -70,10 +70,10 @@ function Get-LatestVersionFrom {
 function Get-LatestVersion {
     Write-Info "Fetching latest release..."
 
-    $version = Get-LatestVersionFrom $GitGayApi
+    $version = Get-LatestVersionFrom $GitHubApi
     if (-not $version) {
-        Write-Warning "git.gay unreachable, falling back to GitHub"
-        $version = Get-LatestVersionFrom $GitHubApi
+        Write-Warning "GitHub unreachable, falling back to the git.gay mirror"
+        $version = Get-LatestVersionFrom $GitGayApi
     }
     if (-not $version) {
         Write-Error "Unable to fetch latest version"
@@ -117,7 +117,7 @@ function Install-xsh {
     $downloaded = $false
 
     try {
-        foreach ($base in @($GitGayDownload, $GitHubDownload)) {
+        foreach ($base in @($GitHubDownload, $GitGayDownload)) {
             $downloadUrl = "$base/$script:Version/$assetName"
             Write-Info "Downloading from: $downloadUrl"
             try {
@@ -130,7 +130,7 @@ function Install-xsh {
             }
         }
         if (-not $downloaded) {
-            Write-Error "Download failed from git.gay and GitHub"
+            Write-Error "Download failed from GitHub and git.gay"
             exit 1
         }
 

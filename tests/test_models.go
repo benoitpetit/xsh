@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"git.gay/starbyte/xsh/models"
+	"github.com/benoitpetit/xsh/models"
 )
 
 // TestTweetURL tests tweet URL generation

@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"git.gay/starbyte/xsh/core"
+	"github.com/benoitpetit/xsh/core"
 )
 
 func TestCreateScheduledTweet(t *testing.T) {

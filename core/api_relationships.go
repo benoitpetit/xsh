@@ -3,7 +3,7 @@ package core
 import (
 	"strings"
 
-	"git.gay/starbyte/xsh/models"
+	"github.com/benoitpetit/xsh/models"
 )
 
 // GetViewer fetches the authenticated user's profile.

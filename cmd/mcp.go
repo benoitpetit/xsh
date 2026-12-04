@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"sort"
 
-	"git.gay/starbyte/xsh/core"
-	"git.gay/starbyte/xsh/display"
+	"github.com/benoitpetit/xsh/core"
+	"github.com/benoitpetit/xsh/display"
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 	"github.com/spf13/cobra"

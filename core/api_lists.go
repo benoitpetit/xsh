@@ -4,7 +4,7 @@ package core
 import (
 	"strings"
 
-	"git.gay/starbyte/xsh/models"
+	"github.com/benoitpetit/xsh/models"
 )
 
 // ListInfo represents information about a Twitter list

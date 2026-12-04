@@ -34,7 +34,7 @@ MCP exposes tools, not every CLI command; use the CLI for communities, Spaces, a
 ## Install and authenticate
 
 ```bash
-go install git.gay/starbyte/xsh@latest
+go install github.com/benoitpetit/xsh@latest
 # or: curl -fsSL https://xsh.devbyben.fr/install | bash
 
 xsh auth login                        # auto-detect Chrome/Firefox/Brave/Edge/Chromium
@@ -200,7 +200,7 @@ On a failed command, preserve stderr for diagnosis, check the exit code, and nev
 
 ## Relay
 
-GitHub is the source of truth; user-facing downloads come from the git.gay mirror. Install with `go install git.gay/starbyte/xsh@latest` or `https://xsh.devbyben.fr/install`. `xsh update` resolves versions from `https://git.gay/api/v1/repos/starbyte/xsh/tags`, falls back to GitHub only if git.gay fails, and verifies SHA-256 against `checksums.txt`. Static site: `https://starbyte.pages.gay/xsh_website/`. If the Go proxy cannot reach git.gay, set `GOPROXY=direct`. git.gay does not guarantee backups; keep your own copy.
+GitHub is the source of truth and the primary distribution; the git.gay mirror is the fallback. Install with `go install github.com/benoitpetit/xsh@latest` or `https://xsh.devbyben.fr/install`. `xsh update` resolves versions from `https://api.github.com/repos/benoitpetit/xsh/tags`, falls back to git.gay when GitHub fails, and verifies SHA-256 against `checksums.txt`. Static site: `https://starbyte.pages.gay/xsh_website/`. git.gay does not guarantee backups; keep your own copy.
 
 ## Common mistakes
 

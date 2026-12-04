@@ -55,31 +55,31 @@ func TestResolveLatestTagFiltersLegacyTag(t *testing.T) {
 	}))
 	defer server.Close()
 	oldGay, oldHub := gitGayTagsURL, gitHubTagsURL
-	gitGayTagsURL, gitHubTagsURL = server.URL, "http://127.0.0.1:1/unused"
+	gitHubTagsURL, gitGayTagsURL = server.URL, "http://127.0.0.1:1/unused"
 	t.Cleanup(func() { gitGayTagsURL, gitHubTagsURL = oldGay, oldHub })
 
 	tag, source, err := resolveLatestTag(context.Background(), server.Client())
-	if err != nil || tag != "v0.2.0" || source != "git.gay" {
-		t.Fatalf("resolveLatestTag() = %q, %q, %v; want v0.2.0 from git.gay", tag, source, err)
+	if err != nil || tag != "v0.2.0" || source != "github.com" {
+		t.Fatalf("resolveLatestTag() = %q, %q, %v; want v0.2.0 from github.com", tag, source, err)
 	}
 }
 
-func TestResolveLatestTagFallsBackToGitHub(t *testing.T) {
-	gay := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func TestResolveLatestTagFallsBackToGitGay(t *testing.T) {
+	hub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
 	}))
-	defer gay.Close()
-	hub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	defer hub.Close()
+	gay := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, `[{"name":"latest"},{"name":"v0.3.0"}]`)
 	}))
-	defer hub.Close()
+	defer gay.Close()
 	oldGay, oldHub := gitGayTagsURL, gitHubTagsURL
-	gitGayTagsURL, gitHubTagsURL = gay.URL, hub.URL
+	gitHubTagsURL, gitGayTagsURL = hub.URL, gay.URL
 	t.Cleanup(func() { gitGayTagsURL, gitHubTagsURL = oldGay, oldHub })
 
 	tag, source, err := resolveLatestTag(context.Background(), gay.Client())
-	if err != nil || tag != "v0.3.0" || source != "github.com" {
-		t.Fatalf("resolveLatestTag() = %q, %q, %v; want v0.3.0 from github.com fallback", tag, source, err)
+	if err != nil || tag != "v0.3.0" || source != "git.gay" {
+		t.Fatalf("resolveLatestTag() = %q, %q, %v; want v0.3.0 from git.gay fallback", tag, source, err)
 	}
 }
 
@@ -90,11 +90,11 @@ func TestValidateReleaseAssetURL(t *testing.T) {
 		want bool
 	}{
 		{"gitgay", "https://git.gay/starbyte/xsh/releases/download/v0.2.1/xsh-linux-amd64", true},
-		{"github-legacy", "https://github.com/benoitpetit/xsh/releases/download/v0.2.1/xsh-linux-amd64", true},
+		{"github", "https://github.com/benoitpetit/xsh/releases/download/v0.2.1/xsh-linux-amd64", true},
 		{"untrusted-host", "https://example.org/xsh-linux-amd64", false},
-		{"wrong-tag", "https://git.gay/starbyte/xsh/releases/download/v0.2.0/xsh-linux-amd64", false},
-		{"query", "https://git.gay/starbyte/xsh/releases/download/v0.2.1/xsh-linux-amd64?x=1", false},
-		{"fragment", "https://git.gay/starbyte/xsh/releases/download/v0.2.1/xsh-linux-amd64#x", false},
+		{"wrong-tag", "https://github.com/benoitpetit/xsh/releases/download/v0.2.0/xsh-linux-amd64", false},
+		{"query", "https://github.com/benoitpetit/xsh/releases/download/v0.2.1/xsh-linux-amd64?x=1", false},
+		{"fragment", "https://github.com/benoitpetit/xsh/releases/download/v0.2.1/xsh-linux-amd64#x", false},
 	} {
 		err := validateReleaseAssetURL(test.url, "v0.2.1", "xsh-linux-amd64")
 		if test.want && err != nil {
@@ -124,7 +124,7 @@ func TestSelectReleaseAsset(t *testing.T) {
 	release := releaseInfo{TagName: "v0.1.2"}
 	release.Assets = []releaseAssetAPI{{
 		Name:               "xsh-linux-amd64",
-		BrowserDownloadURL: "https://git.gay/starbyte/xsh/releases/download/v0.1.2/xsh-linux-amd64",
+		BrowserDownloadURL: "https://github.com/benoitpetit/xsh/releases/download/v0.1.2/xsh-linux-amd64",
 		Size:               42,
 	}}
 	checksums := map[string]string{"xsh-linux-amd64": strings.Repeat("a", 64)}
@@ -148,7 +148,7 @@ func TestFetchReleaseByTag(t *testing.T) {
 			w.WriteHeader(http.StatusNotFound)
 			return
 		}
-		fmt.Fprint(w, `{"tag_name":"v0.1.2","assets":[{"name":"checksums.txt","browser_download_url":"https://git.gay/starbyte/xsh/releases/download/v0.1.2/checksums.txt","size":10}]}`)
+		fmt.Fprint(w, `{"tag_name":"v0.1.2","assets":[{"name":"checksums.txt","browser_download_url":"https://github.com/benoitpetit/xsh/releases/download/v0.1.2/checksums.txt","size":10}]}`)
 	}))
 	defer server.Close()
 	release, err := fetchReleaseByTag(context.Background(), server.Client(), server.URL, "v0.1.2")

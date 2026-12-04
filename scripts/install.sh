@@ -4,7 +4,7 @@
 # Usage: curl -fsSL https://xsh.devbyben.fr/install | bash
 #
 # For Windows, download the .exe directly from:
-# https://git.gay/starbyte/xsh/releases/latest
+# https://github.com/benoitpetit/xsh/releases/latest
 
 set -e
 
@@ -55,7 +55,7 @@ detect_os() {
         mingw*|msys*|cygwin*)
             print_error "Windows detected. This bash script does not support Windows."
             print_info "Please download the .exe file directly from:"
-            print_info "https://git.gay/starbyte/xsh/releases/latest"
+            print_info "https://github.com/benoitpetit/xsh/releases/latest"
             exit 1
             ;;
         *)
@@ -99,10 +99,10 @@ latest_version_from() {
 }
 
 fetch_latest_version() {
-    LATEST_VERSION=$(latest_version_from "$GITGAY_API" || true)
+    LATEST_VERSION=$(latest_version_from "$GITHUB_API" || true)
     if [ -z "$LATEST_VERSION" ]; then
-        print_warning "git.gay unreachable, falling back to GitHub"
-        LATEST_VERSION=$(latest_version_from "$GITHUB_API" || true)
+        print_warning "GitHub unreachable, falling back to the git.gay mirror"
+        LATEST_VERSION=$(latest_version_from "$GITGAY_API" || true)
     fi
     if [ -z "$LATEST_VERSION" ]; then
         print_error "Unable to fetch latest version"
@@ -142,7 +142,7 @@ verify_checksum() {
     print_success "SHA-256 verified"
 }
 
-# Installation from the git.gay mirror of GitHub releases
+# Installation from GitHub releases; the git.gay mirror is the fallback
 install_from_release() {
     print_info "Fetching latest release..."
     fetch_latest_version
@@ -152,7 +152,7 @@ install_from_release() {
     TMP_DIR=$(mktemp -d)
     local base
     local downloaded=0
-    for base in "$GITGAY_DOWNLOAD" "$GITHUB_DOWNLOAD"; do
+    for base in "$GITHUB_DOWNLOAD" "$GITGAY_DOWNLOAD"; do
         DOWNLOAD_URL="${base}/${LATEST_VERSION}/${ASSET_NAME}"
         print_info "Downloading from: ${DOWNLOAD_URL}"
         if curl -fsSL "${DOWNLOAD_URL}" -o "${TMP_DIR}/${BINARY_NAME}" &&
@@ -163,7 +163,7 @@ install_from_release() {
     done
 
     if [ "$downloaded" -ne 1 ]; then
-        print_error "Download failed from git.gay and GitHub"
+        print_error "Download failed from GitHub and git.gay"
         exit 1
     fi
 
@@ -192,7 +192,7 @@ install_from_go() {
     print_info "Go version: ${GO_VERSION}"
 
     print_info "Installing via go install..."
-    go install "git.gay/starbyte/xsh@latest"
+    go install "github.com/benoitpetit/xsh@latest"
 
     if command -v xsh &> /dev/null; then
         print_success "xsh installed"
@@ -211,7 +211,7 @@ install_from_source() {
 
     print_info "Cloning repository..."
     TMP_DIR=$(mktemp -d)
-    git clone "https://git.gay/starbyte/xsh.git" "${TMP_DIR}/xsh"
+    git clone "https://github.com/benoitpetit/xsh.git" "${TMP_DIR}/xsh"
 
     print_info "Building..."
     cd "${TMP_DIR}/xsh"
@@ -248,7 +248,7 @@ show_post_install() {
     echo "  xsh feed             # Timeline"
     echo "  xsh --help           # Help"
     echo ""
-    echo "Documentation: https://git.gay/starbyte/xsh"
+    echo "Documentation: https://github.com/benoitpetit/xsh"
     echo ""
 }
 

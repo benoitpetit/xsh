@@ -11,9 +11,9 @@ import (
 	"syscall"
 	"time"
 
-	"git.gay/starbyte/xsh/core"
-	"git.gay/starbyte/xsh/display"
-	"git.gay/starbyte/xsh/models"
+	"github.com/benoitpetit/xsh/core"
+	"github.com/benoitpetit/xsh/display"
+	"github.com/benoitpetit/xsh/models"
 	"github.com/spf13/cobra"
 	"gopkg.in/yaml.v3"
 )

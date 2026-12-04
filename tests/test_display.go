@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"git.gay/starbyte/xsh/display"
-	"git.gay/starbyte/xsh/models"
+	"github.com/benoitpetit/xsh/display"
+	"github.com/benoitpetit/xsh/models"
 )
 
 // TestFormatConfig tests configuration display

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"git.gay/starbyte/xsh/core"
+	"github.com/benoitpetit/xsh/core"
 )
 
 type cookieAccumulator struct {

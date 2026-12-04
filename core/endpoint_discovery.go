@@ -19,7 +19,7 @@ import (
 	"sync"
 	"time"
 
-	"git.gay/starbyte/xsh/utils"
+	"github.com/benoitpetit/xsh/utils"
 )
 
 const (

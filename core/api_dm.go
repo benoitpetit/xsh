@@ -9,7 +9,7 @@ import (
 	"net/url"
 	"strings"
 
-	"git.gay/starbyte/xsh/models"
+	"github.com/benoitpetit/xsh/models"
 	"github.com/google/uuid"
 )
 

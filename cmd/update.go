@@ -125,13 +125,13 @@ func fetchTags(ctx context.Context, client *http.Client, address string) ([]tagI
 }
 
 // resolveLatestTag returns the highest stable semver tag and the host that
-// answered: git.gay first, GitHub as fallback.
+// answered: GitHub first, git.gay as fallback.
 func resolveLatestTag(ctx context.Context, client *http.Client) (string, string, error) {
 	endpoints := []struct {
 		url, source string
 	}{
-		{gitGayTagsURL, "git.gay"},
 		{gitHubTagsURL, "github.com"},
+		{gitGayTagsURL, "git.gay"},
 	}
 	for _, endpoint := range endpoints {
 		tags, err := fetchTags(ctx, client, endpoint.url)
@@ -391,10 +391,11 @@ var updateCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		release, err := fetchReleaseByTag(cmd.Context(), client, gitGayAPIBase, tag)
+		source = "github.com"
+		release, err := fetchReleaseByTag(cmd.Context(), client, gitHubAPIBase, tag)
 		if err != nil {
-			source = "github.com"
-			release, err = fetchReleaseByTag(cmd.Context(), client, gitHubAPIBase, tag)
+			source = "git.gay"
+			release, err = fetchReleaseByTag(cmd.Context(), client, gitGayAPIBase, tag)
 			if err != nil {
 				return err
 			}

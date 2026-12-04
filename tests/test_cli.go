@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"git.gay/starbyte/xsh/core"
+	"github.com/benoitpetit/xsh/core"
 )
 
 // TestIsJSONMode tests JSON mode detection

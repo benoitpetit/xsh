@@ -9,7 +9,7 @@ export GOTMPDIR
 $(shell mkdir -p "$(GOTMPDIR)")
 COMMIT ?= $(shell commit=$$(git rev-parse --short HEAD 2>/dev/null || echo unknown); if git diff --quiet --ignore-submodules HEAD -- 2>/dev/null && git diff --cached --quiet --ignore-submodules 2>/dev/null; then echo $$commit; else echo $$commit-dirty; fi)
 BUILD_DATE ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
-LDFLAGS = -ldflags="-s -w -X git.gay/starbyte/xsh/cmd.Version=$(VERSION) -X git.gay/starbyte/xsh/cmd.Commit=$(COMMIT) -X git.gay/starbyte/xsh/cmd.BuildDate=$(BUILD_DATE)"
+LDFLAGS = -ldflags="-s -w -X github.com/benoitpetit/xsh/cmd.Version=$(VERSION) -X github.com/benoitpetit/xsh/cmd.Commit=$(COMMIT) -X github.com/benoitpetit/xsh/cmd.BuildDate=$(BUILD_DATE)"
 GO_BUILD_FLAGS = -trimpath -buildvcs=false
 
 BINARY_NAME = xsh
