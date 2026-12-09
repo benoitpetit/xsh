@@ -901,6 +901,16 @@ git.gay states that you are responsible for your own backups; the relay protects
 
 ---
 
+## Star History
+
+<picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://gittrend.io/api/badge/chart/benoitpetit/xsh.svg?theme=dark" />
+   <source media="(prefers-color-scheme: light)" srcset="https://gittrend.io/api/badge/chart/benoitpetit/xsh.svg" />
+   <img alt="Star History Chart" src="https://gittrend.io/api/badge/chart/benoitpetit/xsh.svg" />
+</picture>
+
+---
+
 ## About
 
 **xsh** is a Go reimplementation of the original [clix](https://github.com/spideystreet/clix) Python project. It focuses on performance, reliability, and modern Go practices.
