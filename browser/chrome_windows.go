@@ -29,7 +29,8 @@ type dataBlob struct {
 	pbData *byte
 }
 
-// decryptChromeCookieWindows decrypts Chrome cookies on Windows using DPAPI
+// decryptChromeCookieWindows decrypts Chrome cookies on Windows using DPAPI.
+// The caller strips the SHA-256(host_key) prefix added by Chrome cookie DB v24.
 func decryptChromeCookieWindows(encrypted []byte) (string, error) {
 	if len(encrypted) == 0 {
 		return "", nil
