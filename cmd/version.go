@@ -8,7 +8,7 @@ import (
 )
 
 // Version is set at build time via ldflags
-var Version = "0.2.0"
+var Version = "0.2.4"
 
 // Commit and BuildDate are injected by Makefile/release builds.
 var Commit = "unknown"
