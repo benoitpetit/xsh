@@ -5,10 +5,14 @@ package browser
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
 func TestGetDefaultFirefoxPathsUsesXDGConfigDir(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("Linux-specific Firefox path expectation")
+	}
 	home := t.TempDir()
 	configDir := t.TempDir()
 	profileDir := filepath.Join(configDir, "mozilla", "firefox", "abc.default-release")
@@ -30,6 +34,9 @@ func TestGetDefaultFirefoxPathsUsesXDGConfigDir(t *testing.T) {
 }
 
 func TestGetDefaultChromePathsIncludesProfileNetworkCookies(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("Linux-specific Chrome path expectation")
+	}
 	home := t.TempDir()
 	cookiePath := filepath.Join(home, ".config", "google-chrome", "Profile 3", "Network", "Cookies")
 	if err := os.MkdirAll(filepath.Dir(cookiePath), 0o755); err != nil {

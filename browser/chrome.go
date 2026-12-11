@@ -158,6 +158,10 @@ func (c *ChromeCookieExtractor) ExtractCookiesVerbose(verbose bool) (*core.AuthC
 				}
 				// Fallback to plain value
 				decryptedValue = cookie.Value
+			} else {
+				// Chrome cookie DB v24+ prepends SHA-256(host_key) to the
+				// decrypted plaintext. Strip it before storing the value.
+				decryptedValue = stripChromeHostHash(cookie.HostKey, decryptedValue)
 			}
 		} else {
 			decryptedValue = cookie.Value
@@ -212,51 +216,20 @@ func decryptChromeCookie(encrypted []byte, verbose bool) (string, error) {
 	}
 }
 
-// decryptChromeCookieMacOS decrypts cookies on macOS using Keychain
+// decryptChromeCookieMacOS decrypts cookies on macOS using Keychain.
+// Chrome on macOS uses AES-128-CBC with a fixed IV and a 16-byte key.
 func decryptChromeCookieMacOS(encrypted []byte) (string, error) {
-	if len(encrypted) < 3 {
-		return "", fmt.Errorf("invalid encrypted value")
-	}
-
-	prefix := string(encrypted[:3])
-	if prefix != "v10" && prefix != "v11" {
-		return "", fmt.Errorf("unsupported encryption version: %s", prefix)
-	}
-
-	encrypted = encrypted[3:]
-
 	key, err := getChromeKeyMacOS()
 	if err != nil {
 		return "", fmt.Errorf("failed to get Chrome key: %w", err)
 	}
 
-	if len(encrypted) < 12 {
-		return "", fmt.Errorf("encrypted value too short")
-	}
-
-	nonce := encrypted[:12]
-	ciphertext := encrypted[12:]
-
-	block, err := aes.NewCipher(key)
-	if err != nil {
-		return "", err
-	}
-
-	gcm, err := cipher.NewGCM(block)
-	if err != nil {
-		return "", err
-	}
-
-	plaintext, err := gcm.Open(nil, nonce, ciphertext, nil)
-	if err != nil {
-		return "", err
-	}
-
-	return string(plaintext), nil
+	return decryptChromeCookieV10CBC(encrypted, key)
 }
 
-// decryptChromeCookieLinux decrypts cookies on Linux using AES-128-CBC
-// Chrome on Linux uses AES-128-CBC with PKCS7 padding
+// decryptChromeCookieLinux decrypts cookies on Linux using AES-128-CBC.
+// Chrome on Linux uses AES-128-CBC with PKCS7 padding. The caller strips the
+// SHA-256(host_key) prefix added by Chrome cookie DB v24.
 func decryptChromeCookieLinux(encrypted []byte, verbose bool) (string, error) {
 	if len(encrypted) == 0 {
 		return "", nil
@@ -304,28 +277,15 @@ func decryptChromeCookieLinux(encrypted []byte, verbose bool) (string, error) {
 		keys = append(keys, emptyKey)
 	}
 
-	// Try each key with AES-128-CBC
+	// Try each key with AES-128-CBC. The caller strips the SHA-256(host_key)
+	// prefix added by Chrome cookie DB v24; do not heuristically remove it here.
 	for i, key := range keys {
 		plaintext, err := aesCBCDecrypt(key, iv, ciphertext)
 		if err == nil {
-			// Chrome 24+ adds a 32-byte integrity check prefix
-			// Remove it if present
-			if len(plaintext) > 32 {
-				// Check if first 32 bytes look like a hash (non-printable)
-				// and rest looks like a cookie value
-				value := plaintext[32:]
-				// Verify it's valid UTF-8
-				if isPrintableASCII(value) {
-					if verbose {
-						fmt.Printf("[DEBUG] Decrypted with key %d, removed 32-byte prefix\n", i)
-					}
-					return string(value), nil
-				}
-			}
 			if verbose {
 				fmt.Printf("[DEBUG] Decrypted with key %d\n", i)
 			}
-			return plaintext, nil
+			return string(plaintext), nil
 		}
 	}
 
@@ -334,21 +294,6 @@ func decryptChromeCookieLinux(encrypted []byte, verbose bool) (string, error) {
 	}
 
 	return "", fmt.Errorf("failed to decrypt cookie (Chrome may be using a different encryption method)")
-}
-
-// isPrintableASCII checks if string contains only printable ASCII characters
-func isPrintableASCII(s string) bool {
-	for i := 0; i < len(s); i++ {
-		c := s[i]
-		// Allow printable ASCII (32-126) and common cookie characters
-		if c < 32 && c != '\t' && c != '\n' && c != '\r' {
-			return false
-		}
-		if c > 126 {
-			return false
-		}
-	}
-	return true
 }
 
 // aesCBCDecrypt decrypts using AES-128-CBC with PKCS7 unpadding

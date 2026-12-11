@@ -27,5 +27,6 @@ func getChromeKeyMacOS() ([]byte, error) {
 	if password == "" {
 		return nil, fmt.Errorf("macOS Keychain returned an empty Chrome Safe Storage password")
 	}
-	return pbkdf2.Key([]byte(password), []byte("saltysalt"), 1003, 32, sha1.New), nil
+	// Chrome on macOS derives a 16-byte AES-128 key.
+	return pbkdf2.Key([]byte(password), []byte("saltysalt"), 1003, 16, sha1.New), nil
 }
