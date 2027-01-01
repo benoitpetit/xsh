@@ -76,7 +76,7 @@ xsh tweet view <tweet-id> --thread --json
 xsh user <handle> --json
 xsh user tweets <handle> --replies --count 50 --json
 xsh user followers <handle> --count 100 --json
-xsh bookmarks --count 50 --json
+xsh bookmarks --count 100 --pages 10 --json
 xsh lists view <list-id> --count 50 --json
 xsh notifications --count 50 --json
 xsh trends --location 'France' --json

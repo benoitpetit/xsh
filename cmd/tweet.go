@@ -21,6 +21,10 @@ var (
 	bookmarksFilter    string
 	bookmarksTopN      int
 	bookmarksThreshold float64
+
+	// Bookmarks pagination flags
+	bookmarksCursor   string
+	bookmarksPageJSON bool
 )
 
 // tweetCmd represents the tweet command (parent for tweet operations)
@@ -618,11 +622,65 @@ var tweetUnbookmarkCmd = &cobra.Command{
 	},
 }
 
+// fetchBookmarkPages collects bookmarks across pages, following the bottom
+// cursor returned by the timeline. It stops when the API reports no more
+// results, after two consecutive empty pages, or after pages iterations, and
+// caps the result at count*pages tweets. A single empty page can be transient
+// while X settles the timeline, so it does not end the walk on its own.
+func fetchBookmarkPages(
+	fetch func(count int, cursor string) (*models.TimelineResponse, error),
+	count, pages int,
+	cursor string,
+) ([]*models.Tweet, string, bool, error) {
+	allTweets := []*models.Tweet{}
+	hasMore := false
+	emptyStreak := 0
+	limit := count * pages
+
+	for range pages {
+		response, err := fetch(count, cursor)
+		if err != nil {
+			return nil, "", false, err
+		}
+		if response == nil {
+			break
+		}
+		cursor = response.CursorBottom
+		hasMore = response.HasMore
+		if len(response.Tweets) == 0 {
+			emptyStreak++
+			if emptyStreak >= 2 || !hasMore || cursor == "" {
+				cursor = ""
+				hasMore = false
+				break
+			}
+			continue
+		}
+		emptyStreak = 0
+		allTweets = append(allTweets, response.Tweets...)
+		if !hasMore || len(allTweets) >= limit {
+			break
+		}
+	}
+
+	if len(allTweets) > limit {
+		allTweets = allTweets[:limit]
+	}
+
+	return allTweets, cursor, hasMore, nil
+}
+
 // bookmarksCmd views your bookmarks
 var bookmarksCmd = &cobra.Command{
 	Use:   "bookmarks",
 	Short: "View your bookmarks",
 	RunE: func(cmd *cobra.Command, args []string) error {
+		count, _ := cmd.Flags().GetInt("count")
+		pages, _ := cmd.Flags().GetInt("pages")
+		if err := validatePaginationArgs(count, pages); err != nil {
+			return err
+		}
+
 		client, err := getClient("")
 		if err != nil {
 			fmt.Println(display.Error(err.Error()))
@@ -631,26 +689,33 @@ var bookmarksCmd = &cobra.Command{
 		}
 		defer client.Close()
 
-		count, _ := cmd.Flags().GetInt("count")
-		response, err := core.GetBookmarks(client, count, "")
+		tweets, cursor, hasMore, err := fetchBookmarkPages(func(count int, cursor string) (*models.TimelineResponse, error) {
+			return core.GetBookmarks(client, count, cursor)
+		}, count, pages, bookmarksCursor)
 		if err != nil {
 			fmt.Println(display.Error(fmt.Sprintf("Failed to fetch bookmarks: %v", err)))
 			abortCommand(core.ExitError)
 			return nil
 		}
 
+		if cursor != "" && !isJSONMode() && !isYAMLMode() && !isCompactMode() {
+			fmt.Fprintln(runtimeError(), display.Info(fmt.Sprintf("Next cursor: %s", cursor)))
+		}
+
 		// Apply filter if specified
-		filteredTweets := response.Tweets
+		filteredTweets := tweets
 		if bookmarksFilter != "" {
 			cfg, _ := core.LoadConfig()
 			filteredTweets = utils.FilterTweets(filteredTweets, bookmarksFilter, bookmarksThreshold, bookmarksTopN, &cfg.Filter)
 		}
 
-		output(filteredTweets, func() {
+		humanOutput := func() {
 			fmt.Println(display.FormatTweetList(filteredTweets))
-		})
-
-		return nil
+		}
+		if bookmarksPageJSON {
+			return outputPage(filteredTweets, cursor, hasMore, humanOutput)
+		}
+		return output(filteredTweets, humanOutput)
 	},
 }
 
@@ -715,7 +780,10 @@ func init() {
 	tweetNoteCmd.Flags().String("file", "", "Read note content from a file")
 	tweetNoteCmd.Flags().BoolP("force", "f", false, "Skip confirmation (required with --json)")
 	tweetDeleteCmd.Flags().BoolP("force", "f", false, "Skip confirmation")
-	bookmarksCmd.Flags().IntP("count", "n", 20, "Number of tweets")
+	bookmarksCmd.Flags().IntP("count", "n", 20, "Number of tweets per page")
+	bookmarksCmd.Flags().IntP("pages", "p", 1, "Number of pages to fetch")
+	bookmarksCmd.Flags().StringVar(&bookmarksCursor, "cursor", "", "Pagination cursor from previous response")
+	bookmarksCmd.Flags().BoolVar(&bookmarksPageJSON, "page-json", false, "Include cursor pagination metadata in structured output (--json, --yaml, or --compact)")
 	bookmarksCmd.Flags().StringVar(&bookmarksFilter, "filter", "", "Filter: all, top, score")
 	bookmarksCmd.Flags().IntVar(&bookmarksTopN, "top", 10, "Top N for filter mode")
 	bookmarksCmd.Flags().Float64Var(&bookmarksThreshold, "threshold", 0.0, "Score threshold")
