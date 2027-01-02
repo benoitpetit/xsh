@@ -138,19 +138,26 @@ var exportBookmarksCmd = &cobra.Command{
 		defer client.Close()
 
 		count, _ := cmd.Flags().GetInt("count")
+		pages, _ := cmd.Flags().GetInt("pages")
+		if err := validatePaginationArgs(count, pages); err != nil {
+			return err
+		}
+		cursor, _ := cmd.Flags().GetString("cursor")
 
-		response, err := core.GetBookmarks(client, count, "")
+		tweets, _, _, err := fetchBookmarkPages(func(count int, cursor string) (*models.TimelineResponse, error) {
+			return core.GetBookmarks(client, count, cursor)
+		}, count, pages, cursor)
 		if err != nil {
 			fmt.Println(display.Error(fmt.Sprintf("Failed to fetch bookmarks: %v", err)))
 			return nil
 		}
 
-		if err := exportTweets(response.Tweets, exportFormat, exportOutput); err != nil {
+		if err := exportTweets(tweets, exportFormat, exportOutput); err != nil {
 			fmt.Println(display.Error(fmt.Sprintf("Export failed: %v", err)))
 			return nil
 		}
 
-		fmt.Println(display.Success(fmt.Sprintf("Exported %d bookmarks to %s", len(response.Tweets), exportOutput)))
+		fmt.Println(display.Success(fmt.Sprintf("Exported %d bookmarks to %s", len(tweets), exportOutput)))
 
 		return nil
 	},
@@ -303,5 +310,7 @@ func init() {
 	exportSearchCmd.Flags().IntP("pages", "p", 1, "Number of pages")
 
 	// Bookmarks export flags
-	exportBookmarksCmd.Flags().IntP("count", "n", 100, "Number of bookmarks")
+	exportBookmarksCmd.Flags().IntP("count", "n", 100, "Number of bookmarks per page")
+	exportBookmarksCmd.Flags().IntP("pages", "p", 1, "Number of pages to fetch")
+	exportBookmarksCmd.Flags().String("cursor", "", "Pagination cursor from previous response")
 }

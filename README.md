@@ -358,9 +358,12 @@ xsh social blocked --json --cursor <cursor>
 ### Bookmarks
 
 ```bash
-# View all bookmarks
+# View all bookmarks (up to 40 per page)
 xsh bookmarks
 xsh bookmarks --count 50
+xsh bookmarks --count 100 --pages 10 --json
+xsh bookmarks --count 100 --page-json --json   # includes next_cursor / has_more
+xsh bookmarks --cursor <next_cursor> --json
 
 # List bookmark folders
 xsh bookmarks-folders
@@ -523,8 +526,8 @@ xsh export feed --type following --filter top
 # Export search results
 xsh export search "golang" --format md --output results.md
 
-# Export bookmarks
-xsh export bookmarks --format json --output bookmarks.json
+# Export bookmarks (paginate with --pages)
+xsh export bookmarks --format json --output bookmarks.json --count 100 --pages 10
 
 # Write to stdout
 xsh export feed --format jsonl --output -
